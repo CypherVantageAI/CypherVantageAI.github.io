@@ -799,6 +799,63 @@ function generateEaiosHtml() {
     </style>
 
     <div class="eaios-view-wrapper">
+      <!-- EAIOS-SH-01: Enterprise Integration Architecture -->
+      <section class="eaios-integration-hero" aria-labelledby="eaios-sh01-heading" style="margin-bottom: 24px; padding: 20px; border-radius: 12px; border: 1px solid rgba(56, 189, 248, 0.35); background: rgba(15, 23, 42, 0.55);">
+        <div style="display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 12px; margin-bottom: 12px;">
+          <h2 id="eaios-sh01-heading" style="margin: 0; font-size: 1.25rem; color: #38bdf8;">Enterprise Integration Architecture</h2>
+          <span style="font-size: 0.78rem; padding: 4px 10px; border-radius: 999px; background: rgba(16, 185, 129, 0.15); border: 1px solid rgba(16, 185, 129, 0.4); color: #34d399; font-weight: 600;">Controlled Pilot Architecture &bull; Fail-Closed Dispatch</span>
+        </div>
+        <p style="margin: 0 0 16px 0; font-size: 1rem; line-height: 1.55; color: #cbd5e1; font-weight: 500;">
+          EAIOS is a vendor-neutral integration, orchestration and governance layer that works with an enterprise&#39;s existing systems, AI frameworks and agents.
+        </p>
+
+        <!-- Responsive 5-Layer Integration Diagram -->
+        <div role="region" aria-label="EAIOS 5-Layer Integration Architecture" style="display: grid; grid-template-columns: repeat(auto-fit, minmax(175px, 1fr)); gap: 10px; margin-bottom: 16px;">
+          <div style="padding: 12px; border-radius: 8px; border: 1px solid rgba(148, 163, 184, 0.3); background: rgba(30, 41, 59, 0.6);">
+            <div style="font-size: 0.75rem; text-transform: uppercase; letter-spacing: 0.04em; color: #94a3b8; margin-bottom: 6px;">1. Enterprise Systems</div>
+            <div style="font-size: 0.85rem; color: #cbd5e1; line-height: 1.4;">ITSM, CMDB, GRC, Observability &amp; Internal APIs (Inbound Context)</div>
+          </div>
+          <div style="padding: 12px; border-radius: 8px; border: 1px solid rgba(148, 163, 184, 0.3); background: rgba(30, 41, 59, 0.6);">
+            <div style="font-size: 0.75rem; text-transform: uppercase; letter-spacing: 0.04em; color: #94a3b8; margin-bottom: 6px;">2. Customer AI Ecosystem</div>
+            <div style="font-size: 0.85rem; color: #cbd5e1; line-height: 1.4;">LangGraph, Semantic Kernel, Custom Python, REST &amp; 3rd-Party Agents (Adapter Targets)</div>
+          </div>
+          <div style="padding: 12px; border-radius: 8px; border: 1px solid rgba(56, 189, 248, 0.45); background: rgba(14, 116, 144, 0.2);">
+            <div style="font-size: 0.75rem; text-transform: uppercase; letter-spacing: 0.04em; color: #38bdf8; margin-bottom: 6px;">3. EAIOS Integration Boundary</div>
+            <div style="font-size: 0.85rem; color: #cbd5e1; line-height: 1.4;">OpenAPI Contract, RFC 8693, mTLS (<code>cnf.x5t#S256</code>) &amp; Tenant RLS</div>
+          </div>
+          <div style="padding: 12px; border-radius: 8px; border: 1px solid rgba(167, 139, 250, 0.45); background: rgba(91, 33, 182, 0.2);">
+            <div style="font-size: 0.75rem; text-transform: uppercase; letter-spacing: 0.04em; color: #a78bfa; margin-bottom: 6px;">4. Orchestration &amp; Governance</div>
+            <div style="font-size: 0.85rem; color: #cbd5e1; line-height: 1.4;">Policy Engine, Four-Eyes (<code>eaios:policies:promote</code>), Outbox &amp; Audit</div>
+          </div>
+          <div style="padding: 12px; border-radius: 8px; border: 1px solid rgba(16, 185, 129, 0.45); background: rgba(6, 95, 70, 0.2);">
+            <div style="font-size: 0.75rem; text-transform: uppercase; letter-spacing: 0.04em; color: #34d399; margin-bottom: 6px;">5. Controlled Outcomes</div>
+            <div style="font-size: 0.85rem; color: #cbd5e1; line-height: 1.4;"><code>RECOMMENDATION != ACTION</code> &bull; Traceable Outbound Execution</div>
+          </div>
+        </div>
+
+        <!-- Expandable Technical Documentation -->
+        <div style="display: flex; flex-direction: column; gap: 8px;">
+          <details style="padding: 10px 14px; border-radius: 8px; border: 1px solid rgba(148, 163, 184, 0.25); background: rgba(15, 23, 42, 0.4);">
+            <summary style="cursor: pointer; font-weight: 600; color: #38bdf8; font-size: 0.92rem;">Why Enterprises Use EAIOS as a Common Orchestration &amp; Governance Layer</summary>
+            <ul style="margin: 10px 0 4px 18px; padding: 0; color: #cbd5e1; font-size: 0.88rem; line-height: 1.55;">
+              <li>Protect existing enterprise technology and AI investments.</li>
+              <li>Avoid fragmented point-to-point agent integrations.</li>
+              <li>Apply consistent governance across heterogeneous agents.</li>
+              <li>Reduce dependency on a single AI framework or vendor.</li>
+              <li>Coordinate specialist agents and enterprise systems in common workflows.</li>
+              <li>Maintain traceable decisions, approvals and execution evidence.</li>
+              <li>Support gradual adoption without replacing existing platforms.</li>
+            </ul>
+          </details>
+          <details style="padding: 10px 14px; border-radius: 8px; border: 1px solid rgba(148, 163, 184, 0.25); background: rgba(15, 23, 42, 0.4);">
+            <summary style="cursor: pointer; font-weight: 600; color: #38bdf8; font-size: 0.92rem;">Implemented &amp; Qualified Controls vs. Planned Integration Boundaries</summary>
+            <div style="margin-top: 10px; color: #cbd5e1; font-size: 0.88rem; line-height: 1.55;">
+              <p style="margin: 0 0 8px 0;"><strong>Qualified (Controlled Pilot):</strong> RFC 8693 workload identity, mTLS <code>cnf.x5t#S256</code> confirmation, PostgreSQL 15 tenant RLS, Four-Eyes policy promotion (<code>eaios:policies:promote</code>, no self-approval), durable outbox/worker recovery, and controlled reference REST agent integration.</p>
+              <p style="margin: 0;"><strong>Boundaries &amp; Exclusions:</strong> External-agent dispatch remains disabled by default (<code>external_dispatch=0</code>, <code>FAIL-CLOSED</code>) pending separate authorisation. Architecture compatibility with LangGraph, Semantic Kernel, or ITSM/CMDB platforms does not imply a completed native connector. WSO2 IS 7.0.0 is closed (<code>F35</code>). Not General Availability or regulatory certification.</p>
+            </div>
+          </details>
+        </div>
+      </section>
 
       <!-- ================================================================= -->
       <!-- 1. HERO HEADER: REFERENCE ARCHITECTURE OVERVIEW & STATUS           -->
@@ -1937,3 +1994,23 @@ async function checkApiPreflight() {
     text.textContent = 'API: UNREACHABLE (FALLBACK READY)';
   }
 }
+
+
+export const EAIOS_ARCHITECTURE_STATUS_SUMMARY = {
+  positioning: "Vendor-neutral Enterprise Agentic AI integration, orchestration and governance platform.",
+  capabilities: {
+    implemented_and_tested: [
+      "F149: Python SDK (EAIOSClient), framework & generic REST examples, API-backed Operator Workbench",
+      "F150: Reusable WorkflowTemplateRegistry & oro.third_party_disruption v1.0.0",
+      "F151: Workflow composition, bounded retries, step metrics & tprm.vendor_onboarding v1.0.0",
+      "F152: Deployment & tenant-onboarding validation (fail-closed secrets, Four-Eyes)",
+      "F153: Tenant-scoped /admin/summary & /admin/diagnostics (redacted)"
+    ],
+    boundaries: {
+      external_dispatch: "0 (FAIL-CLOSED)",
+      four_eyes: "RECOMMENDATION != ACTION; no self-approval",
+      wso2_f35: "CLOSED",
+      pilot_target: "23 January 2027 (Controlled Pilot only; not GA or regulatory certification)"
+    }
+  }
+};
