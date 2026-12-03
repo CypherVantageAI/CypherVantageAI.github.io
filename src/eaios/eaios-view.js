@@ -442,6 +442,26 @@ export function renderOroShowcase() {
     updateExecutiveDecisionRecord();
     updateSpecialistFindingsInspector();
   }
+
+  const oroView = document.getElementById('view-manager-oro');
+  const wbSection = document.getElementById('operator-workbench');
+  if (oroView && wbSection) {
+    if (wbSection.parentElement !== oroView) {
+      oroView.appendChild(wbSection);
+    }
+    wbSection.style.display = 'block';
+    if (!window.__EAIOS_OW_MOUNTED__) {
+      window.__EAIOS_OW_MOUNTED__ = true;
+      import('../operator_workbench.js').then(({ EAIOSOperatorWorkbench }) => {
+        const root = document.getElementById('operator-workbench-root');
+        if (root) {
+          const wb = new EAIOSOperatorWorkbench(root);
+          window.__EAIOS_OW_INSTANCE__ = wb;
+          wb.checkSession();
+        }
+      }).catch(() => {});
+    }
+  }
 }
 
 function generateEaiosHtml() {

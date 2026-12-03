@@ -9,6 +9,9 @@ export class EAIOSOperatorWorkbench {
     this.baseUrl = isLocal ? "http://localhost:8000" : "https://cyphervantageai.duckdns.org";
     this.token = "";
     this.sessionUser = null;
+    this.csrfToken = "";
+    this._eventsBound = false;
+    this._bindEvents();
     this.templates = [
       { template_id: "oro.third_party_disruption", version: "1.0.0", domain: "operational_resilience" },
       { template_id: "tprm.vendor_onboarding", version: "1.0.0", domain: "third_party_risk_management" },
@@ -25,7 +28,47 @@ export class EAIOSOperatorWorkbench {
   _headers() {
     const h = { "Content-Type": "application/json" };
     if (this.token) h["Authorization"] = `Bearer ${this.token}`;
+    if (this.csrfToken) h["X-CSRF-Token"] = this.csrfToken;
     return h;
+  }
+
+  _bindEvents() {
+    if (!this.root || this._eventsBound) return;
+    this._eventsBound = true;
+    this.root.addEventListener("click", (e) => {
+      const item = e.target.closest("[data-id]");
+      if (item && item.dataset.id) {
+        this.selectExecution(item.dataset.id);
+        return;
+      }
+      const btn = e.target.closest("button[data-action]");
+      if (btn && this.selected && this.selected.execution_id) {
+        this.submitDecision(this.selected.execution_id, btn.dataset.action);
+      }
+    });
+  }
+
+  async checkSession() {
+    try {
+      const resp = await fetch(`${this.baseUrl}/auth/me`, { credentials: "include" });
+      if (resp.status === 401 || resp.status === 403) {
+        this.sessionUser = null;
+        this.csrfToken = "";
+        this.render();
+        return false;
+      }
+      if (!resp.ok) throw new Error(`HTTP ${resp.status}`);
+      const data = await resp.json();
+      this.sessionUser = data;
+      this.csrfToken = data.csrf_token || "";
+      this.render();
+      await Promise.all([this.fetchDiagnostics(), this.loadExecutions()]);
+      return true;
+    } catch (_err) {
+      this.sessionUser = null;
+      this.render();
+      return false;
+    }
   }
 
   async loadExecutions() {
@@ -33,6 +76,7 @@ export class EAIOSOperatorWorkbench {
     try {
       const resp = await fetch(`${this.baseUrl}/api/v1/showcase/executions?limit=25`, {
         headers: this._headers(),
+        credentials: "include",
       });
       if (!resp.ok) {
         const body = await resp.json().catch(() => ({}));
@@ -51,6 +95,7 @@ export class EAIOSOperatorWorkbench {
     try {
       const resp = await fetch(`${this.baseUrl}/api/v1/showcase/executions/${executionId}`, {
         headers: this._headers(),
+        credentials: "include",
       });
       if (!resp.ok) {
         const body = await resp.json().catch(() => ({}));
@@ -69,6 +114,7 @@ export class EAIOSOperatorWorkbench {
       const resp = await fetch(`${this.baseUrl}/api/v1/showcase/executions/${executionId}/decision`, {
         method: "POST",
         headers: this._headers(),
+        credentials: "include",
         body: JSON.stringify({ decision, notes }),
       });
       if (!resp.ok) {
