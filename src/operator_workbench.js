@@ -1,0 +1,181 @@
+/**
+ * EAIOS Operator Workbench (API-backed, zero mock data)
+ * Connects to /api/v1/showcase/executions* endpoints with Bearer auth.
+ */
+export class EAIOSOperatorWorkbench {
+  constructor(rootEl) {
+    this.root = rootEl;
+    this.baseUrl = "http://localhost:8000";
+    this.token = "";
+    this.templates = [
+      { template_id: "oro.third_party_disruption", version: "1.0.0", domain: "operational_resilience" },
+      { template_id: "tprm.vendor_onboarding", version: "1.0.0", domain: "third_party_risk_management" },
+    ];
+    this.selectedTemplate = this.templates[0];
+    this.executions = [];
+    this.selected = null;
+    this.error = null;
+    this.diagnostics = null;
+    this.diagnosticsError = null;
+    this._diagnosticsGen = 0;
+  }
+
+  _headers() {
+    const h = { "Content-Type": "application/json" };
+    if (this.token) h["Authorization"] = `Bearer ${this.token}`;
+    return h;
+  }
+
+  async loadExecutions() {
+    this.error = null;
+    try {
+      const resp = await fetch(`${this.baseUrl}/api/v1/showcase/executions?limit=25`, {
+        headers: this._headers(),
+      });
+      if (!resp.ok) {
+        const body = await resp.json().catch(() => ({}));
+        throw new Error(`HTTP ${resp.status}: ${body.detail || resp.statusText}`);
+      }
+      this.executions = await resp.json();
+    } catch (err) {
+      this.executions = [];
+      this.error = err.message || "Service unavailable";
+    }
+    this.render();
+  }
+
+  async selectExecution(executionId) {
+    this.error = null;
+    try {
+      const resp = await fetch(`${this.baseUrl}/api/v1/showcase/executions/${executionId}`, {
+        headers: this._headers(),
+      });
+      if (!resp.ok) {
+        const body = await resp.json().catch(() => ({}));
+        throw new Error(`HTTP ${resp.status}: ${body.detail || resp.statusText}`);
+      }
+      this.selected = await resp.json();
+    } catch (err) {
+      this.error = err.message || "Failed to load execution";
+    }
+    this.render();
+  }
+
+  async submitDecision(executionId, decision, notes = "") {
+    this.error = null;
+    try {
+      const resp = await fetch(`${this.baseUrl}/api/v1/showcase/executions/${executionId}/decision`, {
+        method: "POST",
+        headers: this._headers(),
+        body: JSON.stringify({ decision, notes }),
+      });
+      if (!resp.ok) {
+        const body = await resp.json().catch(() => ({}));
+        throw new Error(`HTTP ${resp.status}: ${body.detail || resp.statusText}`);
+      }
+      this.selected = await resp.json();
+      await this.loadExecutions();
+    } catch (err) {
+      this.error = err.message || "Decision failed";
+      this.render();
+    }
+  }
+
+  getControlPlaneSummary() {
+    const pending = this.executions.filter((e) => e.status === "PAUSED_PENDING_INPUT").length;
+    const degraded = this.executions.filter((e) => e.status === "DEGRADED_PARTIAL" || e.status === "FAILED").length;
+    return { pendingApprovals: pending, degradedWorkflows: degraded, externalDispatch: "0 (FAIL-CLOSED)" };
+  }
+
+  async fetchDiagnostics() {
+    const gen = ++this._diagnosticsGen;
+    this.diagnosticsError = null;
+    try {
+      const resp = await fetch(`${this.baseUrl}/api/v1/ops/diagnostics`, {
+        headers: this._headers(),
+      });
+      if (gen !== this._diagnosticsGen) return;
+      if (!resp.ok) {
+        this.diagnosticsError = `Diagnostics request failed (HTTP ${resp.status})`;
+        this.render();
+        return;
+      }
+      const data = await resp.json();
+      if (gen !== this._diagnosticsGen) return;
+      this.diagnostics = {
+        status: data.status || "UNAVAILABLE",
+        timestamp: data.timestamp || "",
+        correlation_id: data.correlation_id || "",
+        database: data.database
+          ? {
+              status: data.database.status || "UNAVAILABLE",
+              latency_ms: data.database.latency_ms ?? null,
+              reason: data.database.reason || null,
+            }
+          : null,
+        queue: data.queue
+          ? {
+              status: data.queue.status || "UNAVAILABLE",
+              pending_count: data.queue.pending_count ?? null,
+              dead_letter_count: data.queue.dead_letter_count ?? null,
+              oldest_pending_age_seconds: data.queue.oldest_pending_age_seconds ?? null,
+              reason: data.queue.reason || null,
+            }
+          : null,
+      };
+    } catch (_err) {
+      if (gen !== this._diagnosticsGen) return;
+      this.diagnosticsError = "Diagnostics probe unreachable";
+    }
+    this.render();
+  }
+
+  _renderDiagnostics() {
+    if (this.diagnosticsError) {
+      return `<div class="ow-diagnostics ow-diag-error" data-testid="ow-diagnostics" role="status" style="display:flex;flex-wrap:wrap;gap:8px;align-items:center;padding:8px 10px;border-radius:6px;border:1px solid #f59e0b;margin-bottom:8px;font-size:12px;">
+        <strong>DIAGNOSTICS_FETCH_FAILED</strong>
+        <span>${this.diagnosticsError}</span>
+      </div>`;
+    }
+    if (!this.diagnostics) return "";
+    const d = this.diagnostics;
+    const dbPart = d.database
+      ? `DB: ${d.database.status}${d.database.latency_ms != null ? ` (${d.database.latency_ms}ms)` : ""}${d.database.reason ? ` [${d.database.reason}]` : ""}`
+      : "";
+    const qPart = d.queue
+      ? `Queue: ${d.queue.status}${d.queue.pending_count != null ? ` (pending=${d.queue.pending_count}, dlq=${d.queue.dead_letter_count ?? 0})` : ""}${d.queue.reason ? ` [${d.queue.reason}]` : ""}`
+      : "";
+    return `<div class="ow-diagnostics" data-testid="ow-diagnostics" role="status" style="display:flex;flex-wrap:wrap;gap:8px;align-items:center;padding:8px 10px;border-radius:6px;border:1px solid #334155;margin-bottom:8px;font-size:12px;">
+      <strong data-testid="ow-diagnostics-status">${d.status}</strong>
+      ${dbPart ? `<span>${dbPart}</span>` : ""}
+      ${qPart ? `<span>${qPart}</span>` : ""}
+    </div>`;
+  }
+
+  render() {
+    if (!this.root) return;
+    const diagHtml = this._renderDiagnostics();
+    const errHtml = this.error ? `<div class="ow-error" role="alert">${this.error}</div>` : "";
+    const listHtml = this.executions.length
+      ? this.executions.map((e) => `<li data-id="${e.execution_id}">${e.execution_id} — <strong>${e.status}</strong></li>`).join("")
+      : "<li>No live executions loaded.</li>";
+    const selHtml = this.selected
+      ? `<div class="ow-detail">
+          <h4>${this.selected.execution_id} (${this.selected.status})</h4>
+          <p>Approval: ${this.selected.human_approval_state || "PENDING"} | Note: RECOMMENDATION != ACTION</p>
+          <button data-action="approve">Approve (Four-Eyes)</button>
+          <button data-action="reject">Reject (Four-Eyes)</button>
+          <pre>${JSON.stringify(this.selected.events || [], null, 2)}</pre>
+        </div>`
+      : "";
+    this.root.innerHTML = `${diagHtml}${errHtml}<ul class="ow-list">${listHtml}</ul>${selHtml}`;
+  }
+}
+
+if (typeof document !== "undefined") {
+  const el = document.getElementById("operator-workbench-root");
+  if (el) {
+    const wb = new EAIOSOperatorWorkbench(el);
+    wb.render();
+  }
+}
