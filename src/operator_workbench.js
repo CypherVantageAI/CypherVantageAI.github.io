@@ -5,8 +5,10 @@
 export class EAIOSOperatorWorkbench {
   constructor(rootEl) {
     this.root = rootEl;
-    this.baseUrl = "http://localhost:8000";
+    const isLocal = typeof window !== "undefined" && (window.location.hostname === "localhost" || window.location.hostname === "127.0.0.1");
+    this.baseUrl = isLocal ? "http://localhost:8000" : "https://cyphervantageai.duckdns.org";
     this.token = "";
+    this.sessionUser = null;
     this.templates = [
       { template_id: "oro.third_party_disruption", version: "1.0.0", domain: "operational_resilience" },
       { template_id: "tprm.vendor_onboarding", version: "1.0.0", domain: "third_party_risk_management" },
@@ -93,6 +95,7 @@ export class EAIOSOperatorWorkbench {
     try {
       const resp = await fetch(`${this.baseUrl}/api/v1/ops/diagnostics`, {
         headers: this._headers(),
+        credentials: "include",
       });
       if (gen !== this._diagnosticsGen) return;
       if (!resp.ok) {
