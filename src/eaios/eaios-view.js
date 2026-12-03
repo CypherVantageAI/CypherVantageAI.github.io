@@ -616,8 +616,8 @@ function generateEaiosHtml() {
               <span id="eaios-api-preflight-dot" style="width: 7px; height: 7px; border-radius: 50%; background: #64748b;"></span>
               <span id="eaios-api-preflight-text" style="font-weight: 600;">Backend Live Pulse</span>
             </div>
-            <a id="eaios-hero-guide-link" href="https://github.com/CypherVantageAI" target="_blank" rel="noopener noreferrer" style="display: inline-flex; align-items: center; gap: 5px; background: rgba(56, 189, 248, 0.1); border: 1px solid rgba(56, 189, 248, 0.3); color: #38bdf8; font-size: 11px; font-weight: 700; padding: 4px 12px; border-radius: 6px; text-decoration: none; transition: all 0.2s ease;">
-              <span>Architecture Guide</span>
+            <a id="eaios-hero-guide-link" href="#manager-oro" onclick="event.preventDefault(); document.getElementById('nav-manager-oro')?.click();" style="display: inline-flex; align-items: center; gap: 5px; background: rgba(56, 189, 248, 0.1); border: 1px solid rgba(56, 189, 248, 0.3); color: #38bdf8; font-size: 11px; font-weight: 700; padding: 4px 12px; border-radius: 6px; text-decoration: none; transition: all 0.2s ease;">
+              <span>ORO Agentic Orchestration</span>
               <span style="font-size: 10px;">↗</span>
             </a>
           </div>
