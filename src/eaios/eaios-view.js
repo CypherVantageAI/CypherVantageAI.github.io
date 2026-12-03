@@ -395,18 +395,32 @@ window.closeEaiosModal = function() {
 // MAIN RENDER ENTRY POINT
 // =========================================================================
 
-export function renderEaiosModule(targetId = 'view-manager-eaios') {
-  const eaiosContainer = document.getElementById(targetId) || document.getElementById('view-manager-eaios');
-  if (!eaiosContainer) return;
+function ensureEaiosAndOroMounted() {
+  const eaiosContainer = document.getElementById('view-manager-eaios');
+  const oroContainer = document.getElementById('view-manager-oro');
+  if (!eaiosContainer && !oroContainer) return;
 
-  const wrapper = document.querySelector('.eaios-view-wrapper');
-  if (!wrapper) {
-    eaiosContainer.innerHTML = generateEaiosHtml();
+  if (!document.querySelector('.eaios-view-wrapper')) {
+    const host = eaiosContainer || oroContainer;
+    host.innerHTML = generateEaiosHtml();
+
+    // Segregate ORO operational workspace (#eaios-simulation-frontier) into #view-manager-oro
+    const frontier = document.getElementById('eaios-simulation-frontier');
+    if (oroContainer && frontier) {
+      const oroWrapper = document.createElement('div');
+      oroWrapper.className = 'eaios-view-wrapper eaios-oro-wrapper';
+      oroWrapper.appendChild(frontier);
+      oroContainer.innerHTML = '';
+      oroContainer.appendChild(oroWrapper);
+    }
+
     initializeComponents();
     isInitialized = true;
-  } else if (wrapper.parentElement !== eaiosContainer) {
-    eaiosContainer.appendChild(wrapper);
   }
+}
+
+export function renderEaiosModule(targetId = 'view-manager-eaios') {
+  ensureEaiosAndOroMounted();
 
   if (simManager && renderer) {
     renderer.render(simManager.getCurrentNodes(), simManager.nodeStates, simManager.selectedNodeId);
@@ -416,17 +430,7 @@ export function renderEaiosModule(targetId = 'view-manager-eaios') {
 }
 
 export function renderOroShowcase() {
-  const oroContainer = document.getElementById('view-manager-oro');
-  if (!oroContainer) return;
-
-  const wrapper = document.querySelector('.eaios-view-wrapper');
-  if (!wrapper) {
-    oroContainer.innerHTML = generateEaiosHtml();
-    initializeComponents();
-    isInitialized = true;
-  } else if (wrapper.parentElement !== oroContainer) {
-    oroContainer.appendChild(wrapper);
-  }
+  ensureEaiosAndOroMounted();
 
   if (simManager) {
     if (simManager.activeScenario !== 'scenario_oro') {
