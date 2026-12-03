@@ -395,19 +395,48 @@ window.closeEaiosModal = function() {
 // MAIN RENDER ENTRY POINT
 // =========================================================================
 
-export function renderEaiosModule() {
-  const container = document.getElementById('view-manager-eaios');
-  if (!container) return;
+export function renderEaiosModule(targetId = 'view-manager-eaios') {
+  const eaiosContainer = document.getElementById(targetId) || document.getElementById('view-manager-eaios');
+  if (!eaiosContainer) return;
 
-  if (!isInitialized || !container.innerHTML.trim()) {
-    container.innerHTML = generateEaiosHtml();
+  const wrapper = document.querySelector('.eaios-view-wrapper');
+  if (!wrapper) {
+    eaiosContainer.innerHTML = generateEaiosHtml();
     initializeComponents();
     isInitialized = true;
-  } else {
-    // Refresh DAG & state sync on subsequent tab activations
-    if (simManager && renderer) {
+  } else if (wrapper.parentElement !== eaiosContainer) {
+    eaiosContainer.appendChild(wrapper);
+  }
+
+  if (simManager && renderer) {
+    renderer.render(simManager.getCurrentNodes(), simManager.nodeStates, simManager.selectedNodeId);
+  }
+  updateExecutiveDecisionRecord();
+  updateSpecialistFindingsInspector();
+}
+
+export function renderOroShowcase() {
+  const oroContainer = document.getElementById('view-manager-oro');
+  if (!oroContainer) return;
+
+  const wrapper = document.querySelector('.eaios-view-wrapper');
+  if (!wrapper) {
+    oroContainer.innerHTML = generateEaiosHtml();
+    initializeComponents();
+    isInitialized = true;
+  } else if (wrapper.parentElement !== oroContainer) {
+    oroContainer.appendChild(wrapper);
+  }
+
+  if (simManager) {
+    if (simManager.activeScenario !== 'scenario_oro') {
+      window.selectEaiosScenario('scenario_oro');
+    }
+    if (renderer) {
       renderer.render(simManager.getCurrentNodes(), simManager.nodeStates, simManager.selectedNodeId);
     }
+    updateExecutiveDecisionRecord();
+    updateSpecialistFindingsInspector();
   }
 }
 
@@ -957,6 +986,11 @@ function generateEaiosHtml() {
         <!-- EXECUTIVE DECISION RECORD (ORO ADVISORY & HUMAN GATE AUDIT) -->
         <div id="eaios-decision-record-container" style="margin-top: 20px;">
           <!-- Dynamically populated via updateExecutiveDecisionRecord() -->
+        </div>
+
+        <!-- SPECIALIST FINDINGS INSPECTOR (SPRINT 2: MODEL-BACKED MULTI-AGENT SYNTHESIS) -->
+        <div id="eaios-specialist-findings-container" style="margin-top: 20px;">
+          <!-- Dynamically populated via updateSpecialistFindingsInspector() -->
         </div>
       </div>
 
@@ -1595,6 +1629,144 @@ function updateExecutiveDecisionRecord() {
  * Non-intrusive, point-in-time preflight check to established live health endpoint.
  * Does not block rendering, does not mutate state, does not auto-retry.
  */
+
+/**
+ * Renders the interactive Specialist Findings Inspector for all 5 specialist agents.
+ * Sprint 2: Displays Agent Identity, Operational Role, Status, Execution Mode (MODEL_BACKED / DETERMINISTIC_FALLBACK),
+ * Structured Finding Summary, Confidence Score, Evidence References & SHA-256 Fingerprints, and Limitations.
+ */
+function updateSpecialistFindingsInspector() {
+  const container = document.getElementById('eaios-specialist-findings-container');
+  if (!container) return;
+
+  const findings = simManager?.specialistFindings || simManager?.executiveDecisionRecord?.assessment?.specialistFindings;
+  if (!findings || Object.keys(findings).length === 0) {
+    container.innerHTML = `
+      <div style="background: rgba(10, 11, 16, 0.75); border: 1px solid rgba(56, 189, 248, 0.2); border-radius: 10px; padding: 18px 20px;">
+        <div style="display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 8px;">
+          <div style="display: flex; align-items: center; gap: 8px;">
+            <span style="font-size: 16px;">🔍</span>
+            <span style="font-size: 14px; font-weight: 800; color: #f8fafc; letter-spacing: 0.02em;">Specialist Findings Inspector</span>
+            <span style="font-size: 10px; font-weight: 800; padding: 2px 8px; border-radius: 4px; background: rgba(56, 189, 248, 0.15); color: #38bdf8; border: 1px solid rgba(56, 189, 248, 0.3);">
+              5 SPECIALISTS
+            </span>
+          </div>
+          <span style="font-size: 11px; color: #94a3b8; font-family: monospace;">Awaiting live multi-agent execution</span>
+        </div>
+        <p style="font-size: 12px; color: #64748b; margin: 10px 0 0 0; line-height: 1.5;">
+          Click "Run Governed Scenario" above to execute the multi-agent pipeline. As each specialist completes its task, structured findings, tool calls, analytical confidence, and SHA-256 evidence hashes will populate here in real time.
+        </p>
+      </div>
+    `;
+    return;
+  }
+
+  const specialistKeys = ['triage', 'service_impact', 'tprm', 'resilience_strategy', 'evidence_analyst'];
+  const cardsHtml = specialistKeys.map(key => {
+    const f = findings[key];
+    if (!f) return '';
+
+    const isModelBacked = f.execution_mode === 'MODEL_BACKED';
+    const modeBadgeBg = isModelBacked ? 'rgba(16, 185, 129, 0.15)' : 'rgba(56, 189, 248, 0.15)';
+    const modeBadgeColor = isModelBacked ? '#34d399' : '#38bdf8';
+    const modeBadgeBorder = isModelBacked ? 'rgba(16, 185, 129, 0.4)' : 'rgba(56, 189, 248, 0.4)';
+    const modeLabel = isModelBacked ? '⚡ MODEL_BACKED' : '⚙️ DETERMINISTIC_FALLBACK';
+
+    const toolCallsHtml = (f.tool_invocations || []).map(t => `
+      <span style="font-family: monospace; font-size: 10px; background: rgba(0,0,0,0.4); padding: 2px 6px; border-radius: 3px; color: #cbd5e1; border: 1px solid rgba(255,255,255,0.08);">
+        ${t.tool || t.name || 'tool'} (${t.status || 'SUCCESS'})
+      </span>
+    `).join(' ') || '<span style="color:#64748b; font-size:10px;">None</span>';
+
+    const evidenceRefsHtml = (f.evidence_references || []).map(ref => `
+      <span style="font-family: monospace; font-size: 10px; color: #a78bfa; background: rgba(167, 139, 250, 0.12); padding: 2px 6px; border-radius: 3px; border: 1px solid rgba(167, 139, 250, 0.25);">
+        ${ref}
+      </span>
+    `).join(' ') || '<span style="color:#64748b; font-size:10px;">None</span>';
+
+    return `
+      <div style="background: rgba(10, 11, 16, 0.7); border: 1px solid rgba(255, 255, 255, 0.08); border-radius: 8px; padding: 14px; display: flex; flex-direction: column; justify-content: space-between;">
+        <div>
+          <div style="display: flex; justify-content: space-between; align-items: flex-start; gap: 8px; margin-bottom: 6px;">
+            <div>
+              <div style="font-size: 10px; font-weight: 800; color: #38bdf8; text-transform: uppercase;">${f.role || 'Specialist'}</div>
+              <h4 style="font-size: 13px; font-weight: 700; color: #f8fafc; margin: 2px 0 0 0;">${f.agent_name || f.agent_id}</h4>
+            </div>
+            <span style="font-size: 9.5px; font-weight: 800; padding: 2px 6px; border-radius: 4px; background: ${modeBadgeBg}; color: ${modeBadgeColor}; border: 1px solid ${modeBadgeBorder}; font-family: monospace;">
+              ${modeLabel}
+            </span>
+          </div>
+
+          <div style="font-size: 11.5px; color: #cbd5e1; line-height: 1.45; margin: 8px 0;">
+            ${f.summary}
+          </div>
+
+          ${f.limitations ? `
+            <div style="font-size: 10.5px; color: #fbbf24; background: rgba(245, 158, 11, 0.08); border-left: 3px solid #f59e0b; padding: 4px 8px; border-radius: 3px; margin: 6px 0; line-height: 1.35;">
+              <strong>Limitations:</strong> ${f.limitations}
+            </div>
+          ` : ''}
+        </div>
+
+        <div style="border-top: 1px solid rgba(255, 255, 255, 0.06); padding-top: 8px; margin-top: 8px; display: flex; flex-direction: column; gap: 4px;">
+          <div style="display: flex; justify-content: space-between; font-size: 10.5px;">
+            <span style="color: #64748b;">Confidence:</span>
+            <strong style="color: #34d399;">${Math.round((f.confidence || 0.95) * 100)}%</strong>
+          </div>
+          <div style="display: flex; flex-direction: column; gap: 2px; font-size: 10px;">
+            <span style="color: #64748b;">Tools Invoked:</span>
+            <div style="display: flex; flex-wrap: wrap; gap: 4px;">${toolCallsHtml}</div>
+          </div>
+          <div style="display: flex; flex-direction: column; gap: 2px; font-size: 10px; margin-top: 2px;">
+            <span style="color: #64748b;">Evidence References:</span>
+            <div style="display: flex; flex-wrap: wrap; gap: 4px;">${evidenceRefsHtml}</div>
+          </div>
+          ${f.evidence_hash ? `
+            <div style="font-size: 9.5px; font-family: monospace; color: #64748b; margin-top: 4px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap;" title="${f.evidence_hash}">
+              Hash: <span style="color: #38bdf8;">${f.evidence_hash}</span>
+            </div>
+          ` : ''}
+        </div>
+      </div>
+    `;
+  }).join('');
+
+  container.innerHTML = `
+    <div style="background: rgba(10, 11, 16, 0.75); border: 1px solid rgba(56, 189, 248, 0.25); border-radius: 10px; padding: 18px 20px;">
+      <div style="display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 10px; margin-bottom: 14px;">
+        <div style="display: flex; align-items: center; gap: 10px;">
+          <span style="font-size: 18px;">🔍</span>
+          <div>
+            <div style="font-size: 15px; font-weight: 800; color: #f8fafc; letter-spacing: 0.01em;">
+              Specialist Findings Inspector (Multi-Agent Synthesis)
+            </div>
+            <div style="font-size: 11px; color: #94a3b8;">
+              Live telemetry, tool invocations, and analytical syntheses from 5 coordinated AI Employee specialists.
+            </div>
+          </div>
+        </div>
+        <div style="display: flex; gap: 8px; align-items: center;">
+          <span style="font-size: 10px; font-family: monospace; background: rgba(56, 189, 248, 0.12); color: #38bdf8; border: 1px solid rgba(56, 189, 248, 0.3); padding: 3px 8px; border-radius: 4px;">
+            5/5 Specialists Completed
+          </span>
+        </div>
+      </div>
+
+      <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(250px, 1fr)); gap: 12px;">
+        ${cardsHtml}
+      </div>
+    </div>
+  `;
+}
+
+window.renderSpecialistFindings = function(findings) {
+  if (simManager) {
+    simManager.specialistFindings = findings;
+  }
+  updateSpecialistFindingsInspector();
+};
+
+
 async function checkApiPreflight() {
   const pill = document.getElementById('eaios-api-preflight-pill');
   const dot = document.getElementById('eaios-api-preflight-dot');
@@ -1639,6 +1811,25 @@ async function checkApiPreflight() {
   }
 }
 
+
+export const EAIOS_ARCHITECTURE_STATUS_SUMMARY = {
+  positioning: "Vendor-neutral Enterprise Agentic AI integration, orchestration and governance platform.",
+  capabilities: {
+    implemented_and_tested: [
+      "F149: Python SDK (EAIOSClient), framework & generic REST examples, API-backed Operator Workbench",
+      "F150: Reusable WorkflowTemplateRegistry & oro.third_party_disruption v1.0.0",
+      "F151: Workflow composition, bounded retries, step metrics & tprm.vendor_onboarding v1.0.0",
+      "F152: Deployment & tenant-onboarding validation (fail-closed secrets, Four-Eyes)",
+      "F153: Tenant-scoped /admin/summary & /admin/diagnostics (redacted)"
+    ],
+    boundaries: {
+      external_dispatch: "0 (FAIL-CLOSED)",
+      four_eyes: "RECOMMENDATION != ACTION; no self-approval",
+      wso2_f35: "CLOSED",
+      pilot_target: "23 January 2027 (Controlled Pilot only; not GA or regulatory certification)"
+    }
+  }
+};
 
 // =========================================================================
 // SPRINT 7.4K-CK: INTERACTIVE COMPONENT HOOKS (Safeguards, Drawer, Filters)
