@@ -88,6 +88,26 @@ window.onload = function() {
       if (sidebar) sidebar.style.display = '';
     }
   });
+
+  // 9. Mount Delegated Advisory Executions pill in top-nav (EWIQ-130/134)
+  import('./operator_workbench.js?v=1.0.0').then(async ({ EAIOSOperatorWorkbench }) => {
+    const themeBtn = document.getElementById('btn-theme-toggle');
+    const host = (themeBtn && themeBtn.parentElement) || document.querySelector('header') || document.body;
+    const panel = document.createElement('div');
+    panel.id = 'ewiq-delegated-panel';
+    panel.style.cssText = 'display:inline-flex;align-items:center;gap:8px;margin-left:8px;padding:4px 10px;border:1px solid var(--border-color, rgba(148,163,184,0.3));border-radius:999px;font-size:0.78rem;color:var(--text-primary, inherit);background:var(--card-bg, transparent);';
+    panel.innerHTML = '<span id="ewiq-delegated-body">Checking delegated status...</span>';
+    host.appendChild(panel);
+    const wb = new EAIOSOperatorWorkbench(panel);
+    wb.baseUrl = window.location.origin;
+    const rows = await wb.fetchDelegatedExecutions();
+    const bodyEl = panel.querySelector('#ewiq-delegated-body');
+    if (wb.delegatedError) {
+      bodyEl.innerHTML = `<span style="opacity:0.8;">Delegated:</span> <a href="/api/v1/auth/login" style="color:var(--accent-color, #38bdf8);text-decoration:none;font-weight:600;">Sign In</a>`;
+    } else {
+      bodyEl.textContent = `Delegated: ${rows.length} advisory`;
+    }
+  }).catch(() => {});
 };
 
 // Cookie Helper functions

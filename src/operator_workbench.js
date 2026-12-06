@@ -18,6 +18,8 @@ export class EAIOSOperatorWorkbench {
     ];
     this.selectedTemplate = this.templates[0];
     this.executions = [];
+    this.delegatedExecutions = [];
+    this.delegatedError = null;
     this.selected = null;
     this.error = null;
     this.diagnostics = null;
@@ -30,6 +32,34 @@ export class EAIOSOperatorWorkbench {
     if (this.token) h["Authorization"] = `Bearer ${this.token}`;
     if (this.csrfToken) h["X-CSRF-Token"] = this.csrfToken;
     return h;
+  }
+
+  async fetchDelegatedExecutions() {
+    this.delegatedError = null;
+    try {
+      const resp = await fetch(`${this.baseUrl}/api/v1/operator/delegated-executions`, {
+        method: "GET",
+        credentials: "include",
+        headers: this._headers(),
+      });
+      if (resp.status === 401 || resp.status === 403) {
+        this.delegatedExecutions = [];
+        this.delegatedError = resp.status === 401 ? "Session expired or unauthorized" : "Operator role required";
+        return [];
+      }
+      if (!resp.ok) {
+        this.delegatedExecutions = [];
+        this.delegatedError = `Delegated executions unavailable (${resp.status})`;
+        return [];
+      }
+      const data = await resp.json();
+      this.delegatedExecutions = Array.isArray(data) ? data : [];
+      return this.delegatedExecutions;
+    } catch (_err) {
+      this.delegatedExecutions = [];
+      this.delegatedError = "Delegated executions unavailable";
+      return [];
+    }
   }
 
   _bindEvents() {
