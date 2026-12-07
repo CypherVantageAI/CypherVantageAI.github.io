@@ -99,12 +99,11 @@ window.onload = function() {
     panel.innerHTML = '<span id="ewiq-delegated-body" aria-label="Admin status">…</span>';
     host.appendChild(panel);
     const wb = new EAIOSOperatorWorkbench(panel);
-    wb.baseUrl = window.location.origin;
     const rows = await wb.fetchDelegatedExecutions();
     const bodyEl = panel.querySelector('#ewiq-delegated-body');
     const adminIcon = '<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="display:block;"><rect x="3" y="11" width="18" height="11" rx="2" ry="2"></rect><path d="M7 11V7a5 5 0 0 1 10 0v4"></path></svg>';
     if (wb.delegatedError) {
-      bodyEl.innerHTML = `<a href="/api/v1/auth/login" aria-label="Admin Sign In" title="Admin Sign In (Keycloak / BFF)" style="display:inline-flex;align-items:center;color:var(--text-secondary, inherit);opacity:0.75;text-decoration:none;">${adminIcon}</a>`;
+      bodyEl.innerHTML = `<a href="${wb.baseUrl}/api/v1/auth/login" aria-label="Admin Sign In" title="Admin Sign In (Keycloak / BFF)" style="display:inline-flex;align-items:center;min-width:24px;min-height:24px;justify-content:center;color:var(--text-secondary, inherit);opacity:0.75;text-decoration:none;">${adminIcon}</a>`;
     } else {
       bodyEl.innerHTML = `<span title="Admin session active (${rows.length} advisory)" style="display:inline-flex;align-items:center;gap:4px;">${adminIcon}<span>${rows.length}</span></span>`;
     }
