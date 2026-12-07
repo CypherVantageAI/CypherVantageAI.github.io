@@ -2416,7 +2416,10 @@ textarea:focus-visible {
 /* Portrait Mobile Sizing Adjustments */
 @media (max-width: 768px) {
   .header-controls .user-badge {
-    display: none; /* Hide user avatar on tablet/mobile to save header space */
+    display: inline-flex;
+    padding: 3px 8px;
+    font-size: 0.72rem;
+    gap: 6px;
   }
 }
 
@@ -3896,7 +3899,9 @@ body.light-mode #eaios-corr-modal h3 {
 
 /* Mobile header: prevent horizontal overflow and keep all controls visible */
 @media (max-width: 768px) {
-  .font-size-slider-container, .toggle-label { display: none !important; }
+  .toggle-label { display: none !important; }
+  .font-size-slider-container { display: inline-flex !important; gap: 4px; font-size: 0.72rem; }
+  .font-size-slider-container input[type="range"] { width: 48px; }
   .app-header { flex-wrap: wrap; height: auto; min-height: 56px; padding: 6px 10px; gap: 6px; }
   .header-controls { flex-wrap: wrap; justify-content: flex-end; gap: 6px; min-width: 0; max-width: 100%; flex-shrink: 1; }
   #ewiq-delegated-panel { margin-left: 0 !important; flex-shrink: 0; }
