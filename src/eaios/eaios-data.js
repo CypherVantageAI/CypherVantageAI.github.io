@@ -5,31 +5,31 @@
 // ==========================================================================
 
 export const EAIOS_FROZEN_BASELINE = {
-  stage: "Stage 32.2",
-  adr: "ADR-047 (Governed Data Lifecycle) & Stage 32.2 (Operational Hardening)",
-  tag: "stage-32.2-frozen",
-  commit: "a2f3600",
-  fullCommit: "a2f3600f910e2e37877d35250e2ad4ab836b8d30",
-  status: "FROZEN",
-  testCount: "971 passed",
-  skippedTests: "0 failures (17 skipped, 971 passed)",
-  pgVerifiedSuites: "PostgreSQL 15.14 P1–P20 verified",
-  invariantsCount: "28 / 28 core invariants verified",
-  sovereignty: "H-01 Sovereign Non-Bypassable Boundary"
+  stage: "Controlled Enterprise Pilot (Target: 23 Jan 2027)",
+  adr: "EWIQ-234 / EWIQ-234-R1 AISI Assurance Baseline (v0.1.0-ewiq223-pilot-rc1)",
+  tag: "v0.1.0-ewiq223-pilot-rc1",
+  commit: "1318f2b",
+  fullCommit: "1318f2bb592dc40976ad35cbd984fd308f5d0a15",
+  status: "CONTROLLED PILOT",
+  testCount: "43 unit/BFF + 14 PostgreSQL RLS passed",
+  skippedTests: "0 failures (EAIOS_EXTERNAL_DISPATCH=0 enforced)",
+  pgVerifiedSuites: "PostgreSQL RLS outbox claimer (14/14 integration-tested)",
+  invariantsCount: "Advisory-only ORO (advisory_only=True, action_executed=False)",
+  sovereignty: "Human (Keycloak -> BFF) != Delegated Workload (mTLS -> WSO2 RFC8693)"
 };
 
 export const EAIOS_CURRENT_STATE = {
-  stage: "Stage 32.2",
-  title: "EAIOS Closed Baseline & Public Showcase Phase 1",
-  status: "FORMALLY FROZEN",
-  testCount: "971 passed",
-  baselineTestCount: "971 Stage 32.2 regression baseline + Stage 33 independent audit passed",
-  adr: "ADR-001–047, Stage 32.2 Operational Hardening",
-  verificationEvidence: "971 automated test cases passed • git diff --check clean • 0 failures",
+  stage: "EWIQ-234-R2 AISI Showcase",
+  title: "EAIOS — Vendor-Neutral Enterprise Agentic Operating Platform",
+  status: "CONTROLLED PILOT (NOT GA / NOT CERTIFIED)",
+  testCount: "43 unit/BFF + 14 PostgreSQL RLS passed",
+  baselineTestCount: "Unit-tested: EWIQ-234/219/193/191/69 & BFF (43/43) • Integration-tested: PostgreSQL RLS (14/14)",
+  adr: "EWIQ-234-R1 Evidence Closure • EAIOS_EXTERNAL_DISPATCH=0 • Synthetic Data Only",
+  verificationEvidence: "Unit-tested: mTLS cnf.x5t#S256, sub vs act_sub/act_client_id, ORO 3-specialist (oro.intake_dependency -> oro.impact_recovery -> oro.policy_recommendation), fail-closed WorkloadIdentityUnavailableError • Integration-tested: PostgreSQL RLS • Not demonstrated: live BFF-cookie-on-workload-route, full Four-Eyes self-approval state-machine, live staging UI walkthrough",
   corePrinciples: [
-    "COORDINATION MAY PROPAGATE WORK. AUTHORITY MUST NEVER PROPAGATE IMPLICITLY.",
-    "MODEL ≠ AUTHORITY | WORKER ≠ AUTHORITY | ORCHESTRATOR ≠ AUTHORITY | AI EMPLOYEE ≠ AUTHORITY | HUMAN APPROVAL ≠ CAPABILITY AUTHORITY | PROVIDER ≠ AUTHORITY | ENTERPRISE KNOWLEDGE ≠ AUTHORITY | EAIES = EXECUTION AUTHORITY",
-    "AI BEHAVIOUR IS UNTRUSTED; EXECUTION AUTHORITY IS DETERMINISTIC, HOST-ENFORCED, INDEPENDENTLY GOVERNED, AND NON-SELF-ESCALATING."
+    "A vendor-neutral enterprise agentic operating platform enabling existing systems and agents to participate in governed workflows with explicit identity, tenant isolation, human decision authority, durable accountability, and controlled execution boundaries.",
+    "HUMAN PATH: Keycloak -> BFF session -> tenant-scoped operator capabilities | WORKLOAD PATH: mTLS (cnf.x5t#S256) -> WSO2 RFC8693 token exchange -> WorkloadIdentityValidator -> Orchestrator -> Specialist Agents.",
+    "BOUNDARIES: EAIOS_EXTERNAL_DISPATCH=0 | advisory_only=True | action_executed=False | Local PostgreSQL RLS != production qualification."
   ]
 };
 
