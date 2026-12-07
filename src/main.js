@@ -95,17 +95,18 @@ window.onload = function() {
     const host = (themeBtn && themeBtn.parentElement) || document.querySelector('header') || document.body;
     const panel = document.createElement('div');
     panel.id = 'ewiq-delegated-panel';
-    panel.style.cssText = 'display:inline-flex;align-items:center;gap:8px;margin-left:8px;padding:4px 10px;border:1px solid var(--border-color, rgba(148,163,184,0.3));border-radius:999px;font-size:0.78rem;color:var(--text-primary, inherit);background:var(--card-bg, transparent);';
-    panel.innerHTML = '<span id="ewiq-delegated-body">Checking delegated status...</span>';
+    panel.style.cssText = 'display:inline-flex;align-items:center;gap:6px;margin-left:8px;padding:4px 8px;border:1px solid var(--border-color, rgba(148,163,184,0.3));border-radius:999px;font-size:0.78rem;color:var(--text-primary, inherit);background:var(--card-bg, transparent);';
+    panel.innerHTML = '<span id="ewiq-delegated-body" aria-label="Admin status">…</span>';
     host.appendChild(panel);
     const wb = new EAIOSOperatorWorkbench(panel);
     wb.baseUrl = window.location.origin;
     const rows = await wb.fetchDelegatedExecutions();
     const bodyEl = panel.querySelector('#ewiq-delegated-body');
+    const adminIcon = '<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="display:block;"><rect x="3" y="11" width="18" height="11" rx="2" ry="2"></rect><path d="M7 11V7a5 5 0 0 1 10 0v4"></path></svg>';
     if (wb.delegatedError) {
-      bodyEl.innerHTML = `<span style="opacity:0.8;">Delegated:</span> <a href="/api/v1/auth/login" style="color:var(--accent-color, #38bdf8);text-decoration:none;font-weight:600;">Sign In</a>`;
+      bodyEl.innerHTML = `<a href="/api/v1/auth/login" aria-label="Admin Sign In" title="Admin Sign In (Keycloak / BFF)" style="display:inline-flex;align-items:center;color:var(--text-secondary, inherit);opacity:0.75;text-decoration:none;">${adminIcon}</a>`;
     } else {
-      bodyEl.textContent = `Delegated: ${rows.length} advisory`;
+      bodyEl.innerHTML = `<span title="Admin session active (${rows.length} advisory)" style="display:inline-flex;align-items:center;gap:4px;">${adminIcon}<span>${rows.length}</span></span>`;
     }
   }).catch(() => {});
 };
