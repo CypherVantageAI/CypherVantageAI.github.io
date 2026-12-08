@@ -28,7 +28,7 @@ export class EAIOSOperatorWorkbench {
   }
 
   _headers() {
-    const h = { "Content-Type": "application/json" };
+    const h = { "Content-Type": "application/json", "X-Requested-With": "TPRM-Portal" };
     if (this.token) h["Authorization"] = `Bearer ${this.token}`;
     if (this.csrfToken) h["X-CSRF-Token"] = this.csrfToken;
     return h;
@@ -72,8 +72,8 @@ export class EAIOSOperatorWorkbench {
         return;
       }
       const btn = e.target.closest("button[data-action]");
-      if (btn && this.selected && this.selected.execution_id) {
-        this.submitDecision(this.selected.execution_id, btn.dataset.action);
+      if (btn && this.selected && (this.selected.recommendation_id || this.selected.execution_id)) {
+        this.submitDecision(this.selected.recommendation_id || this.selected.execution_id, btn.dataset.action);
       }
     });
   }
@@ -104,7 +104,7 @@ export class EAIOSOperatorWorkbench {
   async loadExecutions() {
     this.error = null;
     try {
-      const resp = await fetch(`${this.baseUrl}/api/v1/showcase/executions?limit=25`, {
+      const resp = await fetch(`${this.baseUrl}/api/v1/eaios/oro/recommendations?limit=25`, {
         headers: this._headers(),
         credentials: "include",
       });
@@ -123,15 +123,22 @@ export class EAIOSOperatorWorkbench {
   async selectExecution(executionId) {
     this.error = null;
     try {
-      const resp = await fetch(`${this.baseUrl}/api/v1/showcase/executions/${executionId}`, {
-        headers: this._headers(),
-        credentials: "include",
-      });
+      const [resp, decResp] = await Promise.all([
+        fetch(`${this.baseUrl}/api/v1/eaios/oro/recommendations/${executionId}`, {
+          headers: this._headers(),
+          credentials: "include",
+        }),
+        fetch(`${this.baseUrl}/api/v1/eaios/oro/recommendations/${executionId}/decisions`, {
+          headers: this._headers(),
+          credentials: "include",
+        }),
+      ]);
       if (!resp.ok) {
         const body = await resp.json().catch(() => ({}));
         throw new Error(`HTTP ${resp.status}: ${body.detail || resp.statusText}`);
       }
       this.selected = await resp.json();
+      this.selected.decisions = decResp && decResp.ok ? await decResp.json() : [];
     } catch (err) {
       this.error = err.message || "Failed to load execution";
     }
@@ -141,7 +148,7 @@ export class EAIOSOperatorWorkbench {
   async submitDecision(executionId, decision, notes = "") {
     this.error = null;
     try {
-      const resp = await fetch(`${this.baseUrl}/api/v1/showcase/executions/${executionId}/decision`, {
+      const resp = await fetch(`${this.baseUrl}/api/v1/eaios/oro/recommendations/${executionId}/decision`, {
         method: "POST",
         headers: this._headers(),
         credentials: "include",
@@ -151,7 +158,8 @@ export class EAIOSOperatorWorkbench {
         const body = await resp.json().catch(() => ({}));
         throw new Error(`HTTP ${resp.status}: ${body.detail || resp.statusText}`);
       }
-      this.selected = await resp.json();
+      await resp.json();
+      await this.selectExecution(executionId);
       await this.loadExecutions();
     } catch (err) {
       this.error = err.message || "Decision failed";
@@ -236,15 +244,22 @@ export class EAIOSOperatorWorkbench {
     const diagHtml = this._renderDiagnostics();
     const errHtml = this.error ? `<div class="ow-error" role="alert">${this.error}</div>` : "";
     const listHtml = this.executions.length
-      ? this.executions.map((e) => `<li data-id="${e.execution_id}">${e.execution_id} — <strong>${e.status}</strong></li>`).join("")
+      ? this.executions.map((e) => {
+          const id = e.recommendation_id || e.execution_id;
+          return `<li data-id="${id}" style="cursor:pointer;padding:6px 0;">${id} — <strong>${e.status}</strong> (Recommender: ${e.recommender_id || "unknown"})</li>`;
+        }).join("")
       : "<li>No live executions loaded.</li>";
+    const selId = this.selected ? (this.selected.recommendation_id || this.selected.execution_id) : "";
     const selHtml = this.selected
-      ? `<div class="ow-detail">
-          <h4>${this.selected.execution_id} (${this.selected.status})</h4>
-          <p>Approval: ${this.selected.human_approval_state || "PENDING"} | Note: RECOMMENDATION != ACTION</p>
+      ? `<div class="ow-detail" style="margin-top:16px;padding:16px;border:1px solid rgba(139,92,246,0.35);border-radius:10px;">
+          <h4>${selId} (${this.selected.status})</h4>
+          <p>Recommender: <strong>${this.selected.recommender_id || "unknown"}</strong> | Template: ${this.selected.template_id || ""} | Note: RECOMMENDATION != ACTION</p>
           <button data-action="approve">Approve (Four-Eyes)</button>
           <button data-action="reject">Reject (Four-Eyes)</button>
-          <pre>${JSON.stringify(this.selected.events || [], null, 2)}</pre>
+          <h5>Supporting Evidence</h5>
+          <pre>${typeof this.selected.snapshot_json === "string" ? this.selected.snapshot_json : JSON.stringify(this.selected.snapshot_json || this.selected.events || [], null, 2)}</pre>
+          <h5>Human Decision History</h5>
+          <pre>${JSON.stringify(this.selected.decisions || [], null, 2)}</pre>
         </div>`
       : "";
     this.root.innerHTML = `${diagHtml}${errHtml}<ul class="ow-list">${listHtml}</ul>${selHtml}`;

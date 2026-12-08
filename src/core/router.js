@@ -33,6 +33,22 @@ export function switchTab(tabId) {
     pane.classList.remove('active');
   });
 
+  const wbEl = document.getElementById('operator-workbench');
+  if (wbEl) {
+    wbEl.style.display = tabId === 'operator-workbench' ? 'block' : 'none';
+  }
+  if (tabId === 'operator-workbench' && wbEl) {
+    const navWb = document.getElementById('nav-operator-workbench');
+    if (navWb) navWb.classList.add('active');
+    import('../operator_workbench.js?v=1.0.0').then(({ EAIOSOperatorWorkbench }) => {
+      if (!window.__eaiosWorkbench) {
+        window.__eaiosWorkbench = new EAIOSOperatorWorkbench(wbEl);
+      }
+      window.__eaiosWorkbench.checkSession();
+    });
+    return;
+  }
+
   // Deactivate all nav links (items and sub-items)
   document.querySelectorAll('.nav-item, .nav-sub-item').forEach(item => {
     item.classList.remove('active');
