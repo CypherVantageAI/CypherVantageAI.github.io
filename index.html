@@ -558,6 +558,9 @@
                 <span style="display: inline-block; width: 6px; height: 6px; border-radius: 50%; background: #10b981; box-shadow: 0 0 6px #10b981;"></span>
                 <span>⚡ Powered by EAIOS Architecture</span>
               </a>
+              <button type="button" id="eaios-landing-demo-btn" onclick="window.openEaiosDemoModal(this)" style="display: inline-flex; align-items: center; gap: 4px; background: rgba(139, 92, 246, 0.14); border: 1px solid rgba(139, 92, 246, 0.45); color: #c4b5fd; font-size: 0.72rem; font-weight: 700; padding: 3px 9px; border-radius: 4px; cursor: pointer; font-family: inherit;" title="Watch narrated EAIOS platform demonstration">
+                <span>▶ Demo</span>
+              </button>
             </div>
             <p>Real-time regulatory compliance mapping and corporate operational health indexing.</p>
           </div>
@@ -595,6 +598,15 @@
       <!-- VIEW: EAIOS ARCHITECTURE & ORCHESTRATION       -->
       <!-- ============================================== -->
       <section id="view-manager-eaios" class="content-pane">
+        <div id="eaios-demo-banner" style="background: rgba(22, 26, 43, 0.75); border: 1px solid rgba(139, 92, 246, 0.35); border-radius: 14px; padding: 18px 22px; margin-bottom: 20px; display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 14px;">
+          <div style="max-width: 720px;">
+            <h3 style="margin: 0 0 6px 0; font-size: 1.05rem; color: #f8fafc;">See EAIOS in action</h3>
+            <p style="margin: 0; font-size: 0.88rem; color: #94a3b8; line-height: 1.5;">Watch a guided demonstration of the Enterprise AI Operating System, its architecture, enterprise integration and human-controlled agentic workflows.</p>
+          </div>
+          <button type="button" id="eaios-arch-demo-btn" onclick="window.openEaiosDemoModal(this)" style="background: linear-gradient(135deg, #06b6d4 0%, #8b5cf6 100%); color: #ffffff; border: none; border-radius: 8px; padding: 10px 16px; font-size: 0.85rem; font-weight: 600; cursor: pointer; font-family: inherit; white-space: nowrap;">
+            ▶ Watch the narrated platform demo
+          </button>
+        </div>
         <!-- Populated dynamically by eaios-view.js -->
         <div id="eaios-identity-architecture" class="eaios-identity-section" aria-labelledby="eaios-identity-heading">
           <div class="eaios-identity-header">
@@ -2146,5 +2158,57 @@ Third-Party Risk Assurance, Cypher Vantage Team
 
   <script type="module" src="src/main.js?v=2.8.0"></script>
   <script type="module" src="src/operator_workbench.js?v=1.0.0"></script>
+  <div id="eaios-demo-modal" role="dialog" aria-modal="true" aria-labelledby="eaios-demo-modal-title" hidden style="position: fixed; inset: 0; z-index: 9999; background: rgba(10, 11, 16, 0.86); backdrop-filter: blur(6px); display: none; align-items: center; justify-content: center; padding: 16px;">
+    <div style="background: #10121d; border: 1px solid rgba(139, 92, 246, 0.4); border-radius: 16px; max-width: 960px; width: 100%; padding: 20px; box-shadow: 0 24px 60px rgba(0, 0, 0, 0.65); color: #f8fafc;">
+      <div style="display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-bottom: 12px;">
+        <h3 id="eaios-demo-modal-title" style="margin: 0; font-size: 1.05rem;">EAIOS Narrated Platform Demonstration</h3>
+        <button type="button" id="eaios-demo-close-btn" onclick="window.closeEaiosDemoModal()" aria-label="Close demonstration video" style="background: rgba(255, 255, 255, 0.08); color: #f8fafc; border: 1px solid rgba(255, 255, 255, 0.16); border-radius: 6px; padding: 6px 12px; cursor: pointer; font-size: 0.82rem; font-family: inherit;">✕ Close</button>
+      </div>
+      <video id="eaios-demo-video" controls preload="metadata" playsinline style="width: 100%; max-height: 70vh; border-radius: 10px; background: #000000; display: block;">
+        <source src="assets/media/eaios-demo.mp4" type="video/mp4">
+        <track kind="captions" src="assets/media/eaios-demo.vtt" srclang="en" label="English" default>
+        Your browser does not support HTML5 video playback.
+      </video>
+      <p id="eaios-demo-error" hidden style="margin: 10px 0 0 0; color: #fca5a5; font-size: 0.85rem;">Unable to load demonstration video. You can still read the <a href="assets/media/eaios-demo-transcript.txt" target="_blank" rel="noopener noreferrer" style="color: #38bdf8;">full narration transcript</a>.</p>
+      <div style="display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 10px; margin-top: 12px; font-size: 0.82rem; color: #94a3b8;">
+        <span>English captions (WebVTT) included • No autoplay</span>
+        <a href="assets/media/eaios-demo-transcript.txt" target="_blank" rel="noopener noreferrer" style="color: #38bdf8; text-decoration: underline;">Read full narration transcript (.txt)</a>
+      </div>
+    </div>
+  </div>
+  <script>
+    (function () {
+      var lastTrigger = null;
+      var modal = document.getElementById('eaios-demo-modal');
+      var video = document.getElementById('eaios-demo-video');
+      var closeBtn = document.getElementById('eaios-demo-close-btn');
+      var errEl = document.getElementById('eaios-demo-error');
+      if (video && errEl) {
+        video.addEventListener('error', function () { errEl.hidden = false; }, true);
+      }
+      window.openEaiosDemoModal = function (triggerEl) {
+        lastTrigger = triggerEl || document.activeElement;
+        if (!modal) return;
+        modal.hidden = false;
+        modal.style.display = 'flex';
+        if (closeBtn) closeBtn.focus();
+      };
+      window.closeEaiosDemoModal = function () {
+        if (!modal) return;
+        if (video && !video.paused) video.pause();
+        modal.style.display = 'none';
+        modal.hidden = true;
+        if (lastTrigger && typeof lastTrigger.focus === 'function') lastTrigger.focus();
+      };
+      document.addEventListener('keydown', function (e) {
+        if (e.key === 'Escape' && modal && !modal.hidden) window.closeEaiosDemoModal();
+      });
+      if (modal) {
+        modal.addEventListener('click', function (e) {
+          if (e.target === modal) window.closeEaiosDemoModal();
+        });
+      }
+    })();
+  </script>
 </body>
 </html>

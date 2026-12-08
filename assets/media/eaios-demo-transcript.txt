@@ -1,0 +1,15 @@
+Welcome to EAIOS, the Enterprise AI Operating System by CypherVantage.
+
+Modern enterprises face a critical challenge: deploying AI agents across regulated operations without losing human accountability, identity governance, or vendor independence. Most agentic tools operate as opaque black boxes with over-privileged credentials and no verifiable separation between AI recommendation and human authorization.
+
+EAIOS solves this with a vendor-neutral control plane. Rather than locking your organization into a single model provider or cloud runtime, EAIOS separates reasoning, policy enforcement, and execution behind standardized interfaces.
+
+On the EAIOS Architecture view, you can inspect how identity and delegated execution are structured. Human operators authenticate through an OIDC Backend-for-Frontend using Keycloak, PKCE, and HttpOnly, Secure, SameSite-Strict session cookies—never exposing access or refresh tokens to browser storage. For external agents and service-to-service calls, EAIOS defines a reference architecture built on RFC 8693 token exchange and mutual TLS, clearly distinguishing implemented production controls from reference and planned capabilities.
+
+Our flagship solution is Operational Resilience, designed for regulated environments such as DORA and enterprise third-party risk management. Operators can simulate resilience scenarios, inspect dependency impact, and generate structured Operational Resilience Optimization—or ORO—recommendations.
+
+Crucially, EAIOS enforces Four-Eyes human accountability. An AI agent or recommender can propose an action, but it cannot approve its own recommendation. A separate authorized operator must review the evidence and record an explicit human decision. In production, this separation is enforced at the database layer: `oro_recommendations` and `oro_human_decisions` are protected by PostgreSQL Row-Level Security with `FORCE ROW LEVEL SECURITY` under a least-privilege application role, `eaios_app_role`, with `NOBYPASSRLS`.
+
+Even after a recommendation is recorded, `EAIOS_EXTERNAL_DISPATCH` remains disabled at zero, and `action_executed` remains false unless an explicitly authorized execution path is enabled. Every decision row is append-only—updates and deletes are denied at the database role level.
+
+This foundation is qualified, tested, and running in production today, ready for controlled enterprise pilots with zero autonomous external dispatch. Thank you for watching.

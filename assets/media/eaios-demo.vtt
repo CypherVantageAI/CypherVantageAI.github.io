@@ -1,0 +1,74 @@
+WEBVTT
+
+1
+00:00:00.100 --> 00:00:05.937
+Welcome to EAIOS, the Enterprise AI Operating System by CypherVantage.
+
+2
+00:00:05.887 --> 00:00:16.825
+Modern enterprises face a critical challenge: deploying AI agents across regulated operations without losing human accountability, identity governance, or vendor independence.
+
+3
+00:00:16.825 --> 00:00:26.475
+Most agentic tools operate as opaque black boxes with over-privileged credentials and no verifiable separation between AI recommendation and human authorization.
+
+4
+00:00:26.475 --> 00:00:30.462
+EAIOS solves this with a vendor-neutral control plane.
+
+5
+00:00:30.462 --> 00:00:41.850
+Rather than locking your organization into a single model provider or cloud runtime, EAIOS separates reasoning, policy enforcement, and execution behind standardized interfaces.
+
+6
+00:00:41.850 --> 00:00:48.800
+On the EAIOS Architecture view, you can inspect how identity and delegated execution are structured.
+
+7
+00:00:48.800 --> 00:01:03.637
+Human operators authenticate through an OIDC Backend-for-Frontend using Keycloak, PKCE, and HttpOnly, Secure, SameSite-Strict session cookies—never exposing access or refresh tokens to browser storage.
+
+8
+00:01:03.637 --> 00:01:18.687
+For external agents and service-to-service calls, EAIOS defines a reference architecture built on RFC 8693 token exchange and mutual TLS, clearly distinguishing implemented production controls from reference and planned capabilities.
+
+9
+00:01:18.687 --> 00:01:27.362
+Our flagship solution is Operational Resilience, designed for regulated environments such as DORA and enterprise third-party risk management.
+
+10
+00:01:27.362 --> 00:01:38.325
+Operators can simulate resilience scenarios, inspect dependency impact, and generate structured Operational Resilience Optimization—or ORO—recommendations.
+
+11
+00:01:38.325 --> 00:01:43.162
+Crucially, EAIOS enforces Four-Eyes human accountability.
+
+12
+00:01:43.162 --> 00:01:48.962
+An AI agent or recommender can propose an action, but it cannot approve its own recommendation.
+
+13
+00:01:48.962 --> 00:01:54.562
+A separate authorized operator must review the evidence and record an explicit human decision.
+
+14
+00:01:54.562 --> 00:02:12.625
+In production, this separation is enforced at the database layer: `oro_recommendations` and `oro_human_decisions` are protected by PostgreSQL Row-Level Security with `FORCE ROW LEVEL SECURITY` under a least-privilege application role, `eaios_app_role`, with `NOBYPASSRLS`.
+
+15
+00:02:12.625 --> 00:02:25.775
+Even after a recommendation is recorded, `EAIOS_EXTERNAL_DISPATCH` remains disabled at zero, and `action_executed` remains false unless an explicitly authorized execution path is enabled.
+
+16
+00:02:25.775 --> 00:02:31.587
+Every decision row is append-only—updates and deletes are denied at the database role level.
+
+17
+00:02:31.587 --> 00:02:40.962
+This foundation is qualified, tested, and running in production today, ready for controlled enterprise pilots with zero autonomous external dispatch.
+
+18
+00:02:40.962 --> 00:02:42.912
+Thank you for watching.
+
