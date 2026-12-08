@@ -1,0 +1,50 @@
+WEBVTT
+
+1
+00:00:00.100 --> 00:00:05.937
+Welcome to EAIOS, the Enterprise AI Operating System by CypherVantage.
+
+2
+00:00:05.887 --> 00:00:11.100
+Regulated enterprises need more than model capability to adopt AI agents.
+
+3
+00:00:11.100 --> 00:00:18.487
+They need verifiable identity, vendor-neutral orchestration, operational resilience, and human accountability.
+
+4
+00:00:18.487 --> 00:00:24.775
+EAIOS provides a vendor-neutral control plane with Operational Resilience as its flagship solution.
+
+5
+00:00:24.775 --> 00:00:37.550
+Here in the Operator Workbench, using synthetic local demonstration data for a fictional vendor disruption, an operator reviews an AI-generated Operational Resilience Optimization recommendation and its supporting evidence.
+
+6
+00:00:37.550 --> 00:00:43.837
+Under Four-Eyes human decision control, recommendation and authorization are strictly separated.
+
+7
+00:00:43.837 --> 00:00:53.750
+When the recommender, operator-a, attempts to approve its own recommendation, the system fails closed with an HTTP 403 Four-Eyes rejection.
+
+8
+00:00:53.750 --> 00:00:59.925
+A separate authorized operator, operator-b, can then record an independent human decision.
+
+9
+00:00:59.925 --> 00:01:06.587
+Refreshing the decision history confirms the persisted approval record with action_executed set to false.
+
+10
+00:01:06.587 --> 00:01:21.375
+In production, this separation is enforced at the database layer using PostgreSQL Row-Level Security with FORCE ROW LEVEL SECURITY under a least-privilege application role, while EAIOS_EXTERNAL_DISPATCH remains disabled at zero.
+
+11
+00:01:21.375 --> 00:01:27.825
+EAIOS is qualified for controlled enterprise pilots—without autonomous external execution.
+
+12
+00:01:27.825 --> 00:01:29.775
+Thank you for watching.
+

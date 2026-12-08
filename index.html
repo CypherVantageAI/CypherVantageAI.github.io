@@ -334,6 +334,11 @@
             </a>
           </li>
 
+          <li>
+            <a href="#" id="nav-operator-workbench" class="nav-item nav-item-sub" onclick="switchTab('operator-workbench')" style="border-left: 2px solid #8b5cf6;">
+              <span style="font-weight:700; color:#c4b5fd !important;">Operator Workbench</span>
+            </a>
+          </li>
           <!-- ORO Agentic Orchestration (PROMOTED SHOWCASE) -->
           <li>
             <a href="#" id="nav-manager-oro" class="nav-item nav-item-sub" onclick="switchTab('manager-oro')" style="border-left: 2px solid #38bdf8;">
@@ -592,6 +597,10 @@
       <!-- ============================================== -->
       <section id="view-manager-oro" class="content-pane">
         <!-- Populated dynamically by eaios-view.js -->
+      </section>
+
+      <section id="operator-workbench" class="operator-workbench" aria-label="EAIOS Operator Workbench" style="display:none; padding: 24px;">
+        <div id="operator-workbench-root"></div>
       </section>
 
       <!-- ============================================== -->
@@ -2152,27 +2161,27 @@ Third-Party Risk Assurance, Cypher Vantage Team
 
   <div id="sidebar-overlay" class="sidebar-overlay hidden" onclick="toggleSidebar()"></div>
 
-  <section id="operator-workbench" class="operator-workbench" aria-label="EAIOS Operator Workbench" style="display:none;">
-    <div id="operator-workbench-root"></div>
-  </section>
-
   <script type="module" src="src/main.js?v=2.8.0"></script>
   <script type="module" src="src/operator_workbench.js?v=1.0.0"></script>
   <div id="eaios-demo-modal" role="dialog" aria-modal="true" aria-labelledby="eaios-demo-modal-title" hidden style="position: fixed; inset: 0; z-index: 9999; background: rgba(10, 11, 16, 0.86); backdrop-filter: blur(6px); display: none; align-items: center; justify-content: center; padding: 16px;">
     <div style="background: #10121d; border: 1px solid rgba(139, 92, 246, 0.4); border-radius: 16px; max-width: 960px; width: 100%; padding: 20px; box-shadow: 0 24px 60px rgba(0, 0, 0, 0.65); color: #f8fafc;">
-      <div style="display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-bottom: 12px;">
+      <div style="display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-bottom: 12px; flex-wrap: wrap;">
         <h3 id="eaios-demo-modal-title" style="margin: 0; font-size: 1.05rem;">EAIOS Narrated Platform Demonstration</h3>
-        <button type="button" id="eaios-demo-close-btn" onclick="window.closeEaiosDemoModal()" aria-label="Close demonstration video" style="background: rgba(255, 255, 255, 0.08); color: #f8fafc; border: 1px solid rgba(255, 255, 255, 0.16); border-radius: 6px; padding: 6px 12px; cursor: pointer; font-size: 0.82rem; font-family: inherit;">✕ Close</button>
+        <div style="display: flex; align-items: center; gap: 8px;">
+          <button type="button" id="eaios-demo-ver-v2" onclick="window.selectEaiosDemoVersion('v2')" style="background: rgba(139, 92, 246, 0.25); color: #f8fafc; border: 1px solid #8b5cf6; border-radius: 6px; padding: 5px 10px; cursor: pointer; font-size: 0.78rem; font-weight: 700;">v2.2 (Latest)</button>
+          <button type="button" id="eaios-demo-ver-v1" onclick="window.selectEaiosDemoVersion('v1')" style="background: rgba(255, 255, 255, 0.06); color: #94a3b8; border: 1px solid rgba(255, 255, 255, 0.16); border-radius: 6px; padding: 5px 10px; cursor: pointer; font-size: 0.78rem;">v1</button>
+          <button type="button" id="eaios-demo-close-btn" onclick="window.closeEaiosDemoModal()" aria-label="Close demonstration video" style="background: rgba(255, 255, 255, 0.08); color: #f8fafc; border: 1px solid rgba(255, 255, 255, 0.16); border-radius: 6px; padding: 6px 12px; cursor: pointer; font-size: 0.82rem; font-family: inherit;">✕ Close</button>
+        </div>
       </div>
       <video id="eaios-demo-video" controls preload="metadata" playsinline style="width: 100%; max-height: 70vh; border-radius: 10px; background: #000000; display: block;">
-        <source src="assets/media/eaios-demo.mp4" type="video/mp4">
-        <track kind="captions" src="assets/media/eaios-demo.vtt" srclang="en" label="English" default>
+        <source id="eaios-demo-source" src="assets/media/eaios-demo-v2.mp4" type="video/mp4">
+        <track id="eaios-demo-track" kind="captions" src="assets/media/eaios-demo-v2.vtt" srclang="en" label="English" default>
         Your browser does not support HTML5 video playback.
       </video>
-      <p id="eaios-demo-error" hidden style="margin: 10px 0 0 0; color: #fca5a5; font-size: 0.85rem;">Unable to load demonstration video. You can still read the <a href="assets/media/eaios-demo-transcript.txt" target="_blank" rel="noopener noreferrer" style="color: #38bdf8;">full narration transcript</a>.</p>
+      <p id="eaios-demo-error" hidden style="margin: 10px 0 0 0; color: #fca5a5; font-size: 0.85rem;">Unable to load demonstration video. You can still read the <a id="eaios-demo-transcript-err" href="assets/media/eaios-demo-v2-transcript.txt" target="_blank" rel="noopener noreferrer" style="color: #38bdf8;">full narration transcript</a>.</p>
       <div style="display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 10px; margin-top: 12px; font-size: 0.82rem; color: #94a3b8;">
         <span>English captions (WebVTT) included • No autoplay</span>
-        <a href="assets/media/eaios-demo-transcript.txt" target="_blank" rel="noopener noreferrer" style="color: #38bdf8; text-decoration: underline;">Read full narration transcript (.txt)</a>
+        <a id="eaios-demo-transcript-link" href="assets/media/eaios-demo-v2-transcript.txt" target="_blank" rel="noopener noreferrer" style="color: #38bdf8; text-decoration: underline;">Read full narration transcript (.txt)</a>
       </div>
     </div>
   </div>
@@ -2181,11 +2190,36 @@ Third-Party Risk Assurance, Cypher Vantage Team
       var lastTrigger = null;
       var modal = document.getElementById('eaios-demo-modal');
       var video = document.getElementById('eaios-demo-video');
+      var srcEl = document.getElementById('eaios-demo-source');
+      var trackEl = document.getElementById('eaios-demo-track');
+      var trLink = document.getElementById('eaios-demo-transcript-link');
+      var trErr = document.getElementById('eaios-demo-transcript-err');
       var closeBtn = document.getElementById('eaios-demo-close-btn');
       var errEl = document.getElementById('eaios-demo-error');
+      var btnV2 = document.getElementById('eaios-demo-ver-v2');
+      var btnV1 = document.getElementById('eaios-demo-ver-v1');
       if (video && errEl) {
         video.addEventListener('error', function () { errEl.hidden = false; }, true);
       }
+      window.selectEaiosDemoVersion = function (ver) {
+        var isV1 = ver === 'v1';
+        var mp4 = isV1 ? 'assets/media/eaios-demo.mp4' : 'assets/media/eaios-demo-v2.mp4';
+        var vtt = isV1 ? 'assets/media/eaios-demo.vtt' : 'assets/media/eaios-demo-v2.vtt';
+        var txt = isV1 ? 'assets/media/eaios-demo-transcript.txt' : 'assets/media/eaios-demo-v2-transcript.txt';
+        if (video && !video.paused) video.pause();
+        if (errEl) errEl.hidden = true;
+        if (srcEl) srcEl.src = mp4;
+        if (trackEl) trackEl.src = vtt;
+        if (trLink) trLink.href = txt;
+        if (trErr) trErr.href = txt;
+        if (video) video.load();
+        if (btnV2 && btnV1) {
+          btnV2.style.borderColor = isV1 ? 'rgba(255,255,255,0.16)' : '#8b5cf6';
+          btnV2.style.background = isV1 ? 'rgba(255,255,255,0.06)' : 'rgba(139,92,246,0.25)';
+          btnV1.style.borderColor = isV1 ? '#8b5cf6' : 'rgba(255,255,255,0.16)';
+          btnV1.style.background = isV1 ? 'rgba(139,92,246,0.25)' : 'rgba(255,255,255,0.06)';
+        }
+      };
       window.openEaiosDemoModal = function (triggerEl) {
         lastTrigger = triggerEl || document.activeElement;
         if (!modal) return;

@@ -1,0 +1,13 @@
+Welcome to EAIOS, the Enterprise AI Operating System by CypherVantage.
+
+Regulated enterprises need more than model capability to adopt AI agents. They need verifiable identity, vendor-neutral orchestration, operational resilience, and human accountability.
+
+EAIOS provides a vendor-neutral control plane with Operational Resilience as its flagship solution. Here in the Operator Workbench, using synthetic local demonstration data for a fictional vendor disruption, an operator reviews an AI-generated Operational Resilience Optimization recommendation and its supporting evidence.
+
+Under Four-Eyes human decision control, recommendation and authorization are strictly separated. When the recommender, operator-a, attempts to approve its own recommendation, the system fails closed with an HTTP 403 Four-Eyes rejection.
+
+A separate authorized operator, operator-b, can then record an independent human decision. Refreshing the decision history confirms the persisted approval record with action_executed set to false.
+
+In production, this separation is enforced at the database layer using PostgreSQL Row-Level Security with FORCE ROW LEVEL SECURITY under a least-privilege application role, while EAIOS_EXTERNAL_DISPATCH remains disabled at zero.
+
+EAIOS is qualified for controlled enterprise pilots—without autonomous external execution. Thank you for watching.
