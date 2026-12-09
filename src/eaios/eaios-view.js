@@ -731,6 +731,15 @@ function generateEaiosHtml() {
             <div style="font-size: 12px; color: var(--text-secondary); line-height: 1.45;">Evaluates policy matrices, holds token escrow, enforces Four-Eyes human executive approval, and dispatches via Transactional Outbox (ADR-039).</div>
           </div>
         </div>
+
+        <div style="margin-top: 16px; background: var(--bg-card); border: 1px solid rgba(56, 189, 248, 0.28); border-radius: 6px; padding: 12px 14px; display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 10px;">
+          <div style="font-size: 12px; color: var(--text-secondary); line-height: 1.45;">
+            <strong style="color: #38bdf8;">Enterprise Integration Documentation:</strong> Covers integration of existing enterprise agents, workload identity, orchestration architecture, governance, and capability status.
+          </div>
+          <a href="./docs/enterprise-agent-integration-and-orchestration-guide.md" target="_blank" rel="noopener noreferrer" style="font-size: 12px; font-weight: 700; color: #38bdf8; text-decoration: none; border: 1px solid rgba(56, 189, 248, 0.4); border-radius: 5px; padding: 6px 12px; white-space: nowrap;">
+            Enterprise Agent Integration &amp; Orchestration Guide ↗
+          </a>
+        </div>
       </div>
 
       <!-- =========================================================================
