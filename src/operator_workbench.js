@@ -615,8 +615,26 @@ export class EAIOSOperatorWorkbench {
     }
     return `<div class="ow-panel" data-testid="ow-signin">
       <div class="ow-banner ow-banner-info" role="status"><strong>Sign in required.</strong> The approval queue is available to individually authenticated operators (Keycloak SSO). Shared accounts are not permitted.</div>
-      <div class="ow-actions"><a class="ow-btn ow-btn-approve" style="text-decoration:none;display:inline-flex;align-items:center;" href="${esc(loginHref)}">Sign in with SSO</a>
+      <div class="ow-actions" style="margin-bottom:16px;"><a class="ow-btn ow-btn-approve" style="text-decoration:none;display:inline-flex;align-items:center;" href="${esc(loginHref)}">Sign in with SSO</a>
       <button type="button" class="ow-btn ow-btn-ghost" data-ow="retry-session">I've signed in — refresh</button></div>
+      <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:12px;border-top:1px solid var(--border-subtle,var(--border-color));padding-top:14px;">
+        <div class="ow-guard">
+          <span class="ow-tag ow-tag-live">Available Now</span><strong>Current Operator Capabilities</strong>
+          <ul style="margin:6px 0 0;padding-left:18px;color:var(--text-secondary);">
+            <li><strong>Four-Eyes Approval Queue:</strong> Review pending, approved, and rejected ORO recommendations.</li>
+            <li><strong>Evidence &amp; Audit History:</strong> Inspect structured evidence snapshots and immutable decision history.</li>
+            <li><strong>Fail-Closed Guardrails:</strong> Recommender self-approval blocked (HTTP 403); <code>action_executed=false</code> &amp; <code>EAIOS_EXTERNAL_DISPATCH=0</code>.</li>
+          </ul>
+        </div>
+        <div class="ow-guard">
+          <span class="ow-tag ow-tag-policy">Roadmap</span><strong>Proposed Power-User &amp; Admin Capabilities</strong>
+          <ul style="margin:6px 0 0;padding-left:18px;color:var(--text-secondary);">
+            <li><strong>Agent Onboarding &amp; Offboarding:</strong> Register OpenAPI agents, bind <code>(tenant_id, workload_id)</code> &amp; mTLS <code>cnf.x5t#S256</code>, suspend or retire.</li>
+            <li><strong>Orchestration Run Monitor:</strong> Track multi-agent workflows, <code>DEGRADED_PARTIAL</code> steps, and correlation IDs.</li>
+            <li><strong>Governance &amp; RLS Console:</strong> Inspect <code>eaios_app_role</code> posture and export redacted audit trails.</li>
+          </ul>
+        </div>
+      </div>
     </div>`;
   }
 
