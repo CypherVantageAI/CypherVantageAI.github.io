@@ -142,6 +142,9 @@ export class EAIOSOperatorWorkbench {
     this.sessionState = "unknown"; // unknown | authenticated | unauthenticated | error
     this._eventsBound = false;
 
+    // Workspace navigation: "queue" (Phase 1 default) | "agents" (Phase 2A) | "orchestration" (Phase 2B)
+    this.workspace = "queue";
+
     // Queue state
     this.recommendations = [];
     this.recsState = "idle"; // idle | loading | loaded | error
@@ -503,7 +506,10 @@ export class EAIOSOperatorWorkbench {
       const t = e.target.closest("[data-ow]");
       if (!t || !this.root.contains(t)) return;
       const action = t.dataset.ow;
-      if (action === "select") this.selectRecommendation(t.dataset.id);
+      if (action === "workspace") {
+        this.workspace = t.dataset.ws || "queue";
+        this.render();
+      } else if (action === "select") this.selectRecommendation(t.dataset.id);
       else if (action === "filter") {
         this.filter = t.dataset.status;
         this.render();
@@ -815,12 +821,127 @@ export class EAIOSOperatorWorkbench {
     </div>`;
   }
 
+  _renderWorkspaceNav() {
+    const ws = [
+      { id: "queue", label: "Four-Eyes Approval Queue", tag: "Live" },
+      { id: "agents", label: "Agent Onboarding / Offboarding", tag: "Demo" },
+      { id: "orchestration", label: "Orchestration / Run Monitor", tag: "Demo" },
+    ];
+    return `<nav class="ow-tabs" role="tablist" aria-label="Operator Workbench workspaces" style="margin-bottom:14px;" data-testid="ow-ws-nav">${ws
+      .map(
+        (w) =>
+          `<button type="button" role="tab" class="ow-tab" data-ow="workspace" data-ws="${w.id}" aria-selected="${this.workspace === w.id}" data-testid="ow-ws-${w.id}">${esc(w.label)} <span class="ow-count">${esc(w.tag)}</span></button>`
+      )
+      .join("")}</nav>`;
+  }
+
+  _renderAgentLifecycle() {
+    const agents = [
+      { id: "agent:oro-intake", owner: "Resilience Ops", tenant: "CypherVantage", type: "Signal Intake", protocol: "OpenAPI / REST", trust: "mTLS cnf.x5t#S256 (Configured)", state: "ACTIVE", availability: "CONFIGURED_NOT_LIVE" },
+      { id: "agent:oro-impact", owner: "Risk Analytics", tenant: "CypherVantage", type: "Impact Assessment", protocol: "OpenAPI / REST", trust: "RFC 8693 + mTLS (Pending)", state: "PENDING", availability: "UNAVAILABLE" },
+      { id: "agent:oro-policy", owner: "Compliance Eng", tenant: "CypherVantage", type: "Policy Evaluation", protocol: "OpenAPI / REST", trust: "mTLS cnf.x5t#S256 (Verified)", state: "APPROVED", availability: "CONFIGURED_NOT_LIVE" },
+      { id: "agent:vendor-mon-02", owner: "TPRM Team", tenant: "CypherVantage", type: "Vendor Monitoring", protocol: "LangGraph REST", trust: "Draft", state: "REQUESTED", availability: "UNAVAILABLE" },
+      { id: "agent:legacy-fin-06", owner: "Finance Risk", tenant: "CypherVantage", type: "Financial Exposure", protocol: "Java REST", trust: "Revoked", state: "SUSPENDED", availability: "UNAVAILABLE" },
+      { id: "agent:retired-v1", owner: "Platform Eng", tenant: "CypherVantage", type: "Legacy Adapter", protocol: "REST", trust: "Decommissioned", state: "DECOMMISSIONED", availability: "UNAVAILABLE" },
+    ];
+    const badgeFor = (s) => (s === "ACTIVE" || s === "APPROVED" ? "badge-success" : s === "PENDING" || s === "REQUESTED" ? "badge-warning" : "badge-danger");
+    return `<section class="ow-panel" aria-label="Agent Onboarding and Offboarding" data-testid="ow-ws-agents-panel">
+      <div class="ow-banner ow-banner-info" role="status" data-testid="ow-agents-synthetic-banner">
+        <span class="ow-tag ow-tag-policy">Synthetic Demonstration Data</span>
+        <strong>Non-Executable Controls:</strong> Inventory entries are illustrative. Listing an agent does not imply live connectivity or dispatch.
+      </div>
+      <div class="ow-table-wrap"><table class="ow-table" data-testid="ow-agents-table"><thead><tr>
+        <th scope="col">Agent ID</th><th scope="col">Owner</th><th scope="col">Tenant</th><th scope="col">Type / Protocol</th><th scope="col">Trust &amp; Auth</th><th scope="col">Lifecycle</th><th scope="col">Availability</th>
+      </tr></thead><tbody>${agents
+        .map(
+          (a) => `<tr>
+            <td><code class="ow-code">${esc(a.id)}</code></td>
+            <td>${esc(a.owner)}</td>
+            <td>${esc(a.tenant)}</td>
+            <td>${esc(a.type)}<br><span class="ow-muted">${esc(a.protocol)}</span></td>
+            <td>${esc(a.trust)}</td>
+            <td><span class="badge ${badgeFor(a.state)}">${esc(a.state)}</span></td>
+            <td><code class="ow-code">${esc(a.availability)}</code></td>
+          </tr>`
+        )
+        .join("")}</tbody></table></div>
+      <div class="ow-actions" style="margin-top:14px;">
+        <button type="button" class="ow-btn ow-btn-ghost" disabled title="Demonstration only — no backend mutation">Request Onboarding (Demo)</button>
+        <button type="button" class="ow-btn ow-btn-ghost" disabled title="Demonstration only — no backend mutation">Suspend Access (Demo)</button>
+        <button type="button" class="ow-btn ow-btn-ghost" disabled title="Demonstration only — no backend mutation">Decommission (Demo)</button>
+      </div>
+    </section>`;
+  }
+
+  _renderOrchestrationMonitor() {
+    const runs = [
+      {
+        runId: "run-oro-demo-001",
+        workflow: "oro.third_party_disruption v1.0.0",
+        state: "WAITING_FOUR_EYES",
+        started: "2026-12-12T22:00:00Z",
+        duration: "4.2s",
+        steps: [
+          { agent: "agent:oro-intake", role: "Signal Intake", status: "COMPLETED", retry: "0/2", note: "Normalized vendor outage signal" },
+          { agent: "agent:oro-impact", role: "Impact Analysis", status: "COMPLETED", retry: "0/2", note: "Assessed Tier-1 blast radius" },
+          { agent: "agent:oro-policy", role: "Policy Check", status: "WAITING", retry: "0/2", note: "Awaiting independent Four-Eyes approval (RECOMMENDATION != ACTION)" },
+        ],
+      },
+      {
+        runId: "run-oro-demo-002",
+        workflow: "oro.third_party_disruption v1.0.0",
+        state: "DEGRADED_PARTIAL",
+        started: "2026-12-12T21:45:00Z",
+        duration: "10.0s",
+        steps: [
+          { agent: "agent:oro-intake", role: "Signal Intake", status: "COMPLETED", retry: "0/2", note: "Signal ingested" },
+          { agent: "agent:oro-impact", role: "Impact Analysis", status: "FAILED", retry: "2/2 (Escalated)", note: "Timeout — degraded partial evidence" },
+          { agent: "agent:oro-policy", role: "Policy Check", status: "BLOCKED", retry: "—", note: "Blocked pending upstream evidence" },
+        ],
+      },
+    ];
+    const stepBadge = (s) => (s === "COMPLETED" ? "badge-success" : s === "WAITING" ? "badge-warning" : "badge-danger");
+    return `<section class="ow-panel" aria-label="Multi-Agent Orchestration and Run Monitor" data-testid="ow-ws-orchestration-panel">
+      <div class="ow-banner ow-banner-info" role="status" data-testid="ow-orch-synthetic-banner">
+        <span class="ow-tag ow-tag-policy">Illustrative Synthetic Data</span>
+        <strong>No Live Execution:</strong> <code>EAIOS_EXTERNAL_DISPATCH=0</code> — runs are illustrative only; no live agent dispatch or autonomous action occurs.
+      </div>
+      ${runs
+        .map(
+          (run) => `<div style="border:1px solid var(--border-subtle,var(--border-color));border-radius:10px;padding:14px;margin-bottom:12px;">
+            <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:8px;margin-bottom:10px;">
+              <div><code class="ow-code">${esc(run.runId)}</code> · <strong>${esc(run.workflow)}</strong></div>
+              <div class="ow-muted" style="font-size:.78rem;">State: <strong>${esc(run.state)}</strong> · Duration: ${esc(run.duration)}</div>
+            </div>
+            <div class="ow-table-wrap"><table class="ow-table"><thead><tr>
+              <th scope="col">Agent</th><th scope="col">Responsibility</th><th scope="col">Step Status</th><th scope="col">Retry / Escalation</th><th scope="col">Evidence Note</th>
+            </tr></thead><tbody>${run.steps
+              .map(
+                (st) => `<tr>
+                  <td><code class="ow-code">${esc(st.agent)}</code></td>
+                  <td>${esc(st.role)}</td>
+                  <td><span class="badge ${stepBadge(st.status)}">${esc(st.status)}</span></td>
+                  <td>${esc(st.retry)}</td>
+                  <td>${esc(st.note)}</td>
+                </tr>`
+              )
+              .join("")}</tbody></table></div>
+          </div>`
+        )
+        .join("")}
+    </section>`;
+  }
+
   render() {
     if (!this.root) return;
     this._ensureStyles();
     const hadModal = Boolean(this.root.querySelector(".ow-modal"));
     let main;
-    if (this.sessionState === "authenticated") {
+    if (this.workspace === "agents") {
+      main = this._renderAgentLifecycle();
+    } else if (this.workspace === "orchestration") {
+      main = this._renderOrchestrationMonitor();
+    } else if (this.sessionState === "authenticated") {
       main = `<div class="ow-grid ${this.selectedId ? "ow-has-selection" : ""}">${this._renderQueue()}${this._renderDetail()}</div>`;
     } else if (this.sessionState === "unknown") {
       main = `<div class="ow-panel"><div class="ow-state" role="status" data-testid="ow-session-loading">Verifying your session…</div></div>`;
@@ -828,7 +949,7 @@ export class EAIOSOperatorWorkbench {
       const flash = this.flash ? `<div class="ow-banner ow-banner-${this.flash.type}" role="alert" data-testid="ow-flash">${this.flash.html}</div>` : "";
       main = `${flash}${this._renderSignIn()}`;
     }
-    this.root.innerHTML = `<div class="ow-shell" data-testid="ow-shell">${this._renderHeader()}${this._renderDiagnostics()}${this._renderGuardrails()}${main}${this._renderModal()}</div>`;
+    this.root.innerHTML = `<div class="ow-shell" data-testid="ow-shell">${this._renderHeader()}${this._renderDiagnostics()}${this._renderGuardrails()}${this._renderWorkspaceNav()}${main}${this._renderModal()}</div>`;
     if (this.pendingDecision && !hadModal) {
       const btn = this.root.querySelector('[data-ow="confirm"]');
       if (btn) btn.focus();
