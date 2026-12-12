@@ -636,9 +636,9 @@ function generateEaiosHtml() {
               <span id="eaios-api-preflight-dot" style="width: 7px; height: 7px; border-radius: 50%; background: #64748b;"></span>
               <span id="eaios-api-preflight-text" style="font-weight: 600;">Backend Live Pulse</span>
             </div>
-            <a id="eaios-hero-guide-link" href="#manager-oro" onclick="event.preventDefault(); document.getElementById('nav-manager-oro')?.click();" style="display: inline-flex; align-items: center; gap: 5px; background: rgba(56, 189, 248, 0.1); border: 1px solid rgba(56, 189, 248, 0.3); color: #38bdf8; font-size: 11px; font-weight: 700; padding: 4px 12px; border-radius: 6px; text-decoration: none; transition: all 0.2s ease;">
-              <span>ORO Agentic Orchestration</span>
-              <span style="font-size: 10px;">↗</span>
+            <a id="eaios-hero-guide-link" href="#manager-oro" onclick="event.preventDefault(); document.getElementById('nav-manager-oro')?.click();" style="display: inline-flex; align-items: center; gap: 6px; background: var(--gradient-accent, linear-gradient(135deg, #06b6d4 0%, #8b5cf6 100%)); border: none; color: #ffffff; font-size: 12px; font-weight: 800; padding: 7px 16px; border-radius: 8px; text-decoration: none; box-shadow: 0 4px 14px rgba(56, 189, 248, 0.35); transition: transform 0.15s ease;">
+              <span>Try ORO Agentic Orchestration</span>
+              <span style="font-size: 12px;">↗</span>
             </a>
           </div>
         </div>
@@ -1826,7 +1826,7 @@ async function checkApiPreflight() {
       pill.style.borderColor = 'rgba(16, 185, 129, 0.4)';
       pill.style.background = 'rgba(16, 185, 129, 0.1)';
       pill.style.color = '#34d399';
-      text.textContent = `API: REACHABLE (${elapsed}ms)`;
+      text.textContent = `Backend Live: UP (${elapsed}ms)`;
     } else {
       dot.style.background = '#f59e0b';
       pill.style.borderColor = 'rgba(245, 158, 11, 0.4)';

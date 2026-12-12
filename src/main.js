@@ -38,6 +38,11 @@ window.onload = function() {
   }
 
   // 4. Force first layout render & badge updates
+  const _dlParams = new URLSearchParams(window.location.search);
+  const _dlTab = _dlParams.get('tab') || (window.location.hash ? window.location.hash.slice(1) : '');
+  if (['manager-eaios', 'manager-oro', 'operator-workbench'].includes(_dlTab)) {
+    switchTab(_dlTab);
+  }
   if (typeof window.updateManagerInboxBadge === 'function') {
     window.updateManagerInboxBadge();
   }
