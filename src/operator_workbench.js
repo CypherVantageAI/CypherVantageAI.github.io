@@ -826,6 +826,7 @@ export class EAIOSOperatorWorkbench {
       { id: "queue", label: "Four-Eyes Approval Queue", tag: "Live" },
       { id: "agents", label: "Agent Onboarding / Offboarding", tag: "Demo" },
       { id: "orchestration", label: "Orchestration / Run Monitor", tag: "Demo" },
+      { id: "governance", label: "Governance / Admin Console", tag: "Read-Only" },
     ];
     return `<nav class="ow-tabs" role="tablist" aria-label="Operator Workbench workspaces" style="margin-bottom:14px;" data-testid="ow-ws-nav">${ws
       .map(
@@ -932,6 +933,52 @@ export class EAIOSOperatorWorkbench {
     </section>`;
   }
 
+  _renderGovernanceConsole() {
+    const c = this._counts();
+    const policies = [
+      { id: "POL-01", name: "Four-Eyes Approval", scope: "ORO Decisions", status: "ENFORCED", evidence: "Verified (HTTP 403)" },
+      { id: "POL-02", name: "Tenant Isolation (FORCE RLS)", scope: "PostgreSQL", status: "ENFORCED", evidence: "Verified (eaios_app_role)" },
+      { id: "POL-03", name: "Workload Auth (RFC 8693)", scope: "External Agents", status: "ENFORCED", evidence: "Verified (principal_type=workload)" },
+      { id: "POL-04", name: "mTLS Certificate Binding", scope: "WSO2 / Ingress", status: "ENFORCED", evidence: "Verified (cnf.x5t#S256)" },
+      { id: "POL-05", name: "Token TTL & Audience", scope: "JWT", status: "ENFORCED", evidence: "TTL <= 300s, aud=eaios-external-agent" },
+      { id: "POL-06", name: "External Dispatch Guardrail", scope: "Runtime", status: "FAIL-CLOSED", evidence: "EAIOS_EXTERNAL_DISPATCH=0" },
+      { id: "POL-07", name: "Recommendation != Action", scope: "Workflows", status: "ENFORCED", evidence: "action_executed=false" },
+    ];
+    return `<section class="ow-panel" aria-label="Governance and Administration Console" data-testid="ow-ws-governance-panel">
+      <div class="ow-banner ow-banner-info" role="status" data-testid="ow-gov-readonly-banner">
+        <span class="ow-tag ow-tag-policy">Read-Only Governance</span>
+        <strong>Non-Executable Console:</strong> Administrative mutations (role edits, user/workload provisioning, policy changes, dispatch) are disabled.
+      </div>
+      <h4 class="ow-section-h" style="margin-top:4px;">A. Governance Dashboard</h4>
+      <div class="ow-guardrails">
+        <div class="ow-guard"><span class="ow-tag ow-tag-live">Live Queue</span><strong>Pending Reviews:</strong> ${c.PENDING_APPROVAL} pending, ${c.APPROVED} approved, ${c.REJECTED} rejected</div>
+        <div class="ow-guard"><span class="ow-tag ow-tag-policy">Synthetic</span><strong>Agent Inventory:</strong> 6 illustrative (1 Active, 1 Approved, 1 Pending, 1 Requested, 1 Suspended, 1 Decommissioned)</div>
+        <div class="ow-guard"><span class="ow-tag ow-tag-policy">Policy</span><strong>Dispatch &amp; Exceptions:</strong> <code>EAIOS_EXTERNAL_DISPATCH=0</code> · 0 control exceptions</div>
+      </div>
+      <h4 class="ow-section-h">B. Identity &amp; Access Governance</h4>
+      <dl class="ow-dl">
+        <dt>Human BFF Identity</dt><dd>Keycloak OIDC + PKCE S256 (<code>OPERATOR</code> role, tenant-scoped). Cannot substitute for workload identity.</dd>
+        <dt>Workload Identity</dt><dd>RFC 8693 token exchange (<code>principal_type=workload</code>, <code>(tenant_id, workload_id)</code>, mTLS <code>cnf.x5t#S256</code>).</dd>
+        <dt>Database Role</dt><dd><code>eaios_app_role</code> (<code>rolsuper=false</code>, <code>rolbypassrls=false</code>, <code>FORCE ROW LEVEL SECURITY</code>).</dd>
+      </dl>
+      <h4 class="ow-section-h">C. Policy &amp; Control Catalogue</h4>
+      <div class="ow-table-wrap"><table class="ow-table" data-testid="ow-gov-policies"><thead><tr>
+        <th scope="col">ID</th><th scope="col">Control</th><th scope="col">Scope</th><th scope="col">Status</th><th scope="col">Evidence</th>
+      </tr></thead><tbody>${policies
+        .map((p) => `<tr><td><code class="ow-code">${esc(p.id)}</code></td><td>${esc(p.name)}</td><td>${esc(p.scope)}</td><td><span class="badge badge-success">${esc(p.status)}</span></td><td>${esc(p.evidence)}</td></tr>`)
+        .join("")}</tbody></table></div>
+      <h4 class="ow-section-h">D. Audit &amp; Evidence Explorer</h4>
+      <div class="ow-banner ow-banner-info" role="status"><span class="ow-tag ow-tag-policy">Illustrative</span> Synthetic governance audit view: live ORO recommendations (${this.recommendations.length} loaded) and immutable Four-Eyes decisions (<code>action_executed=false</code>).</div>
+      <h4 class="ow-section-h">E. Environment &amp; Configuration Governance</h4>
+      <dl class="ow-dl" data-testid="ow-gov-env">
+        <dt>Production Caddy</dt><dd><code class="ow-code">infra/caddy/Caddyfile.prod</code> (environment-specific)</dd>
+        <dt>Staging Caddy</dt><dd><code class="ow-code">infra/caddy/Caddyfile.staging</code> (environment-specific)</dd>
+        <dt>Parity Runbook</dt><dd><code class="ow-code">docs/operations/environment-parity-and-deployment.md</code></dd>
+        <dt>Backend Baseline</dt><dd><code class="ow-code">b59e919a32b2548d0ee5ffd2ac8b306b81adc5dc</code> · <code class="ow-code">EAIOS_EXTERNAL_DISPATCH=0</code></dd>
+      </dl>
+    </section>`;
+  }
+
   render() {
     if (!this.root) return;
     this._ensureStyles();
@@ -941,6 +988,8 @@ export class EAIOSOperatorWorkbench {
       main = this._renderAgentLifecycle();
     } else if (this.workspace === "orchestration") {
       main = this._renderOrchestrationMonitor();
+    } else if (this.workspace === "governance") {
+      main = this._renderGovernanceConsole();
     } else if (this.sessionState === "authenticated") {
       main = `<div class="ow-grid ${this.selectedId ? "ow-has-selection" : ""}">${this._renderQueue()}${this._renderDetail()}</div>`;
     } else if (this.sessionState === "unknown") {
