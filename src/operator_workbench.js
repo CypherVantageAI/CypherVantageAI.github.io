@@ -609,12 +609,12 @@ export class EAIOSOperatorWorkbench {
 
   _renderSignIn() {
     const loginHref = `${this.baseUrl}/api/v1/auth/login`;
-    if (this.sessionState === "error") {
-      return `<div class="ow-panel"><div class="ow-banner ow-banner-error" role="alert"><strong>Unable to verify your session.</strong> The authentication service could not be reached.</div>
-        <button type="button" class="ow-btn ow-btn-ghost" data-ow="retry-session">Retry</button></div>`;
-    }
+    const isNetErr = this.sessionState === "error";
+    const banner = isNetErr
+      ? `<div class="ow-banner ow-banner-info" role="status"><strong>Operator Workbench Sign-In.</strong> Sign in with your individual enterprise Keycloak account to access the Four-Eyes Approval Queue.</div>`
+      : `<div class="ow-banner ow-banner-info" role="status"><strong>Sign in required.</strong> The approval queue is available to individually authenticated operators (Keycloak SSO). Shared accounts are not permitted.</div>`;
     return `<div class="ow-panel" data-testid="ow-signin">
-      <div class="ow-banner ow-banner-info" role="status"><strong>Sign in required.</strong> The approval queue is available to individually authenticated operators (Keycloak SSO). Shared accounts are not permitted.</div>
+      ${banner}
       <div class="ow-actions" style="margin-bottom:16px;"><a class="ow-btn ow-btn-approve" style="text-decoration:none;display:inline-flex;align-items:center;" href="${esc(loginHref)}">Sign in with SSO</a>
       <button type="button" class="ow-btn ow-btn-ghost" data-ow="retry-session">I've signed in — refresh</button></div>
       <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:12px;border-top:1px solid var(--border-subtle,var(--border-color));padding-top:14px;">
