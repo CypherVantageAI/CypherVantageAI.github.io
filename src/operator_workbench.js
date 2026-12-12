@@ -1,275 +1,826 @@
 /**
- * EAIOS Operator Workbench (API-backed, zero mock data)
- * Connects to /api/v1/showcase/executions* endpoints with Bearer auth.
+ * EAIOS Operator Workbench — Phase 1: Four-Eyes Approval Queue
+ *
+ * Integrates with the production-qualified ORO API contract (core-platform b59e919):
+ *   GET  /api/v1/auth/me
+ *   POST /api/v1/auth/logout
+ *   GET  /api/v1/eaios/oro/recommendations?limit=N            (1..100)
+ *   GET  /api/v1/eaios/oro/recommendations/{id}
+ *   GET  /api/v1/eaios/oro/recommendations/{id}/decisions
+ *   POST /api/v1/eaios/oro/recommendations/{id}/decision      body: {"decision": "APPROVE" | "REJECT"}
+ *
+ * Security notes:
+ *   - Human identity comes exclusively from the Keycloak BFF session cookie (credentials: "include").
+ *   - No access/refresh tokens are read, stored or forwarded by this module (no localStorage/sessionStorage).
+ *   - All state-changing requests carry "X-Requested-With: TPRM-Portal" (BFF CSRF contract).
+ *   - The UI Four-Eyes check is supplementary; the backend remains authoritative (HTTP 403 on self-approval).
+ *   - All untrusted values are HTML-escaped before rendering; payloads are rendered as text only.
  */
+
+const RECOMMENDATION_STATUSES = ["PENDING_APPROVAL", "APPROVED", "REJECTED"];
+const STATUS_LABELS = { PENDING_APPROVAL: "Pending approval", APPROVED: "Approved", REJECTED: "Rejected" };
+const STATUS_BADGE = { PENDING_APPROVAL: "badge-warning", APPROVED: "badge-success", REJECTED: "badge-danger" };
+const QUEUE_LIMIT = 100;
+const STALE_AFTER_MS = 120000;
+const PROD_ORIGIN = "https://cyphervantageai.duckdns.org";
+
+function esc(value) {
+  return String(value ?? "")
+    .replace(/&/g, "&amp;")
+    .replace(/</g, "&lt;")
+    .replace(/>/g, "&gt;")
+    .replace(/"/g, "&quot;")
+    .replace(/'/g, "&#39;");
+}
+
+function notProvided(label = "Not provided") {
+  return `<span class="ow-muted ow-italic">${esc(label)}</span>`;
+}
+
+function fmtTime(iso) {
+  if (!iso) return notProvided();
+  const d = new Date(iso);
+  if (Number.isNaN(d.getTime())) return esc(iso);
+  return `<time datetime="${esc(iso)}" title="${esc(iso)}">${esc(d.toLocaleString(undefined, { dateStyle: "medium", timeStyle: "short" }))}</time>`;
+}
+
+function shortId(id) {
+  const s = String(id || "");
+  return s.length > 13 ? `${s.slice(0, 8)}…${s.slice(-4)}` : s;
+}
+
+function parseSnapshot(raw) {
+  if (raw === null || raw === undefined || raw === "") return { state: "missing" };
+  if (typeof raw === "object") return { state: "ok", value: raw };
+  try {
+    return { state: "ok", value: JSON.parse(raw) };
+  } catch (_e) {
+    return { state: "unparsed", value: String(raw) };
+  }
+}
+
+function resolveBaseUrl() {
+  if (typeof window === "undefined") return PROD_ORIGIN;
+  const host = window.location.hostname;
+  if (host === "localhost" || host === "127.0.0.1") return "http://localhost:8000";
+  if (host === "cyphervantageai.duckdns.org") return ""; // same-origin BFF
+  return PROD_ORIGIN;
+}
+
+const OW_STYLES = `
+.ow-shell{font-family:var(--font-body,inherit);color:var(--text-primary);max-width:1440px;margin:0 auto}
+.ow-header{display:flex;flex-wrap:wrap;align-items:flex-start;justify-content:space-between;gap:12px;margin-bottom:16px}
+.ow-title{font-family:var(--font-headings,inherit);font-size:1.35rem;font-weight:800;margin:0}
+.ow-subtitle{color:var(--text-secondary);font-size:.85rem;margin:4px 0 0;line-height:1.45}
+.ow-identity{display:flex;align-items:center;gap:10px;flex-wrap:wrap;background:var(--bg-card);border:1px solid var(--border-subtle,var(--border-color));border-radius:var(--border-radius-sm,8px);padding:8px 12px;font-size:.8rem}
+.ow-guardrails{display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:10px;margin-bottom:16px}
+.ow-guard{background:var(--bg-card);border:1px solid var(--border-subtle,var(--border-color));border-radius:var(--border-radius-sm,8px);padding:10px 12px;font-size:.78rem;color:var(--text-secondary);line-height:1.45}
+.ow-guard strong{color:var(--text-primary)}
+.ow-guard code,.ow-code{font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;font-size:.78rem;color:var(--text-primary);background:rgba(148,163,184,.12);padding:1px 5px;border-radius:4px;word-break:break-all}
+.ow-tag{display:inline-block;font-size:.62rem;font-weight:800;letter-spacing:.06em;text-transform:uppercase;padding:2px 6px;border-radius:4px;margin-right:6px;vertical-align:middle}
+.ow-tag-policy{background:rgba(148,163,184,.16);color:var(--text-secondary)}
+.ow-tag-live{background:rgba(16,185,129,.16);color:var(--color-success,#10b981)}
+.ow-grid{display:grid;grid-template-columns:minmax(300px,380px) minmax(0,1fr);gap:16px;align-items:start}
+.ow-panel{background:var(--bg-card);border:1px solid var(--border-subtle,var(--border-color));border-radius:var(--border-radius-md,14px);padding:14px;min-width:0}
+.ow-panel-title{font-size:.72rem;font-weight:800;letter-spacing:.08em;text-transform:uppercase;color:var(--text-secondary);margin:0 0 10px}
+.ow-tabs{display:flex;gap:6px;flex-wrap:wrap;margin-bottom:10px}
+.ow-tab{flex:1 1 auto;min-height:36px;background:transparent;border:1px solid var(--border-subtle,var(--border-color));color:var(--text-secondary);border-radius:6px;padding:6px 10px;font-size:.78rem;font-weight:700;cursor:pointer}
+.ow-tab[aria-selected="true"]{border-color:var(--color-violet,#8b5cf6);color:var(--text-primary);background:rgba(139,92,246,.14)}
+.ow-tab .ow-count{display:inline-block;min-width:20px;margin-left:4px;padding:0 6px;border-radius:999px;background:rgba(148,163,184,.18);font-size:.7rem}
+.ow-search{width:100%;box-sizing:border-box;min-height:36px;background:rgba(0,0,0,.18);border:1px solid var(--border-subtle,var(--border-color));color:var(--text-primary);border-radius:6px;padding:6px 10px;font-size:.82rem;margin-bottom:10px}
+.ow-list{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:6px;max-height:62vh;overflow:auto}
+.ow-item{width:100%;text-align:left;background:transparent;border:1px solid var(--border-subtle,var(--border-color));border-radius:8px;padding:10px 12px;color:var(--text-primary);cursor:pointer;display:flex;flex-direction:column;gap:4px;font:inherit}
+.ow-item:hover{background:var(--bg-card-hover)}
+.ow-item[aria-current="true"]{border-color:var(--color-violet,#8b5cf6);background:rgba(139,92,246,.12)}
+.ow-item-row{display:flex;justify-content:space-between;align-items:center;gap:8px;font-size:.8rem}
+.ow-item-meta{font-size:.72rem;color:var(--text-secondary);overflow-wrap:anywhere}
+.ow-muted{color:var(--text-secondary)}
+.ow-italic{font-style:italic}
+.ow-state{padding:18px 12px;text-align:center;color:var(--text-secondary);font-size:.85rem;line-height:1.5}
+.ow-banner{border-radius:8px;padding:10px 12px;font-size:.82rem;line-height:1.45;margin-bottom:12px;border:1px solid}
+.ow-banner-info{border-color:rgba(59,130,246,.45);background:rgba(59,130,246,.10)}
+.ow-banner-warn{border-color:rgba(251,191,36,.5);background:rgba(251,191,36,.10)}
+.ow-banner-error{border-color:rgba(239,68,68,.55);background:rgba(239,68,68,.10)}
+.ow-banner-success{border-color:rgba(16,185,129,.5);background:rgba(16,185,129,.10)}
+.ow-dl{display:grid;grid-template-columns:minmax(120px,170px) minmax(0,1fr);gap:8px 12px;margin:0 0 14px;font-size:.82rem}
+.ow-dl dt{color:var(--text-secondary);font-weight:600}
+.ow-dl dd{margin:0;overflow-wrap:anywhere}
+.ow-section-h{font-size:.85rem;font-weight:800;margin:18px 0 8px}
+.ow-pre{background:rgba(0,0,0,.25);border:1px solid var(--border-subtle,var(--border-color));border-radius:8px;padding:12px;font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;font-size:.76rem;line-height:1.5;white-space:pre-wrap;word-break:break-word;max-height:320px;overflow:auto;margin:0;color:var(--text-primary)}
+.ow-actions{display:flex;flex-wrap:wrap;gap:10px;align-items:center;margin-top:6px}
+.ow-btn{min-height:40px;padding:8px 16px;border-radius:8px;font-weight:700;font-size:.85rem;cursor:pointer;border:1px solid transparent}
+.ow-btn:disabled{opacity:.45;cursor:not-allowed}
+.ow-btn-approve{background:var(--color-success,#10b981);color:#04130d}
+.ow-btn-reject{background:transparent;border-color:var(--color-danger,#ef4444);color:var(--color-danger,#ef4444)}
+.ow-btn-ghost{background:transparent;border-color:var(--border-subtle,var(--border-color));color:var(--text-primary)}
+.ow-btn:focus-visible,.ow-item:focus-visible,.ow-tab:focus-visible,.ow-search:focus-visible{outline:2px solid var(--border-color-focus,#8b5cf6);outline-offset:2px}
+.ow-table-wrap{overflow-x:auto}
+.ow-table{width:100%;border-collapse:collapse;font-size:.78rem}
+.ow-table th,.ow-table td{text-align:left;padding:8px;border-bottom:1px solid var(--border-subtle,var(--border-color));vertical-align:top;overflow-wrap:anywhere}
+.ow-table th{color:var(--text-secondary);font-weight:700;font-size:.7rem;text-transform:uppercase;letter-spacing:.05em}
+.ow-modal-backdrop{position:fixed;inset:0;background:rgba(2,6,23,.66);display:flex;align-items:center;justify-content:center;z-index:9999;padding:16px}
+.ow-modal{background:var(--bg-secondary,#10121d);border:1px solid var(--border-subtle,var(--border-color));border-radius:var(--border-radius-md,14px);max-width:520px;width:100%;padding:20px;box-shadow:0 20px 50px rgba(0,0,0,.5)}
+.ow-modal h3{margin:0 0 8px;font-size:1.05rem}
+.ow-modal p{color:var(--text-secondary);font-size:.85rem;line-height:1.5;margin:0 0 10px}
+.ow-back{display:none}
+@media (max-width:900px){
+  .ow-grid{grid-template-columns:minmax(0,1fr)}
+  .ow-grid.ow-has-selection .ow-queue-panel{display:none}
+  .ow-grid:not(.ow-has-selection) .ow-detail-panel{display:none}
+  .ow-back{display:inline-flex}
+  .ow-list{max-height:none}
+  .ow-dl{grid-template-columns:minmax(0,1fr)}
+  .ow-dl dt{margin-top:4px}
+}
+`;
+
 export class EAIOSOperatorWorkbench {
   constructor(rootEl) {
     this.root = rootEl;
-    const isLocal = typeof window !== "undefined" && (window.location.hostname === "localhost" || window.location.hostname === "127.0.0.1");
-    this.baseUrl = isLocal ? "http://localhost:8000" : "https://cyphervantageai.duckdns.org";
-    this.token = "";
+    this.baseUrl = resolveBaseUrl();
     this.sessionUser = null;
-    this.csrfToken = "";
+    this.sessionState = "unknown"; // unknown | authenticated | unauthenticated | error
     this._eventsBound = false;
-    this._bindEvents();
-    this.templates = [
-      { template_id: "oro.third_party_disruption", version: "1.0.0", domain: "operational_resilience" },
-      { template_id: "tprm.vendor_onboarding", version: "1.0.0", domain: "third_party_risk_management" },
-    ];
-    this.selectedTemplate = this.templates[0];
-    this.executions = [];
+
+    // Queue state
+    this.recommendations = [];
+    this.recsState = "idle"; // idle | loading | loaded | error
+    this.recsError = null;
+    this.recsLoadedAt = 0;
+    this.filter = "PENDING_APPROVAL";
+    this.search = "";
+
+    // Detail state
+    this.selectedId = null;
+    this.selected = null;
+    this.decisions = [];
+    this.detailState = "idle"; // idle | loading | loaded | error
+    this.detailError = null;
+    this.decisionsError = null;
+
+    // Decision workflow state
+    this.pendingDecision = null; // "APPROVE" | "REJECT"
+    this.submitting = false;
+    this.flash = null; // {type, html}
+    this.halted = false; // set if server returns action_executed !== false
+    this.lastDecision = null;
+
+    // Legacy/compat state (diagnostics + delegated advisory pill)
     this.delegatedExecutions = [];
     this.delegatedError = null;
-    this.selected = null;
-    this.error = null;
     this.diagnostics = null;
     this.diagnosticsError = null;
     this._diagnosticsGen = 0;
+    this._loadGen = 0;
+    this._detailGen = 0;
+
+    this._bindEvents();
   }
 
-  _headers() {
-    const h = { "Content-Type": "application/json", "X-Requested-With": "TPRM-Portal" };
-    if (this.token) h["Authorization"] = `Bearer ${this.token}`;
-    if (this.csrfToken) h["X-CSRF-Token"] = this.csrfToken;
+  // ---------------------------------------------------------------- HTTP
+  _headers(json = false) {
+    const h = { Accept: "application/json", "X-Requested-With": "TPRM-Portal" };
+    if (json) h["Content-Type"] = "application/json";
     return h;
+  }
+
+  async _request(path, { method = "GET", body } = {}) {
+    const init = { method, credentials: "include", headers: this._headers(body !== undefined) };
+    if (body !== undefined) init.body = JSON.stringify(body);
+    let resp;
+    try {
+      resp = await fetch(`${this.baseUrl}${path}`, init);
+    } catch (_err) {
+      return { ok: false, status: 0, kind: "network", detail: "Network error — the EAIOS service could not be reached." };
+    }
+    let data = null;
+    try {
+      data = await resp.json();
+    } catch (_e) {
+      data = null;
+    }
+    if (resp.ok) return { ok: true, status: resp.status, data };
+    const detail = (data && typeof data.detail === "string" && data.detail) || resp.statusText || `HTTP ${resp.status}`;
+    let kind = "server";
+    if (resp.status === 401) kind = "unauthenticated";
+    else if (resp.status === 403) kind = "forbidden";
+    else if (resp.status === 404) kind = "not_found";
+    else if (resp.status === 409 || resp.status === 422) kind = "conflict";
+    return { ok: false, status: resp.status, kind, detail };
+  }
+
+  _handleUnauthenticated() {
+    this.sessionUser = null;
+    this.sessionState = "unauthenticated";
+    this.pendingDecision = null;
+    this.submitting = false;
+  }
+
+  // ---------------------------------------------------------------- Session
+  async checkSession() {
+    this.sessionState = "unknown";
+    this.render();
+    const res = await this._request("/api/v1/auth/me");
+    if (res.ok && res.data && res.data.user_id) {
+      this.sessionUser = res.data;
+      this.sessionState = "authenticated";
+      this.render();
+      await this.loadRecommendations();
+      return true;
+    }
+    if (res.kind === "unauthenticated" || res.kind === "forbidden") this._handleUnauthenticated();
+    else {
+      this.sessionUser = null;
+      this.sessionState = "error";
+    }
+    this.render();
+    return false;
+  }
+
+  async logout() {
+    await this._request("/api/v1/auth/logout", { method: "POST" });
+    this._handleUnauthenticated();
+    this.recommendations = [];
+    this.recsState = "idle";
+    this.selectedId = null;
+    this.selected = null;
+    this.decisions = [];
+    this.render();
+  }
+
+  _isOperator() {
+    const roles = (this.sessionUser && this.sessionUser.roles) || [];
+    return roles.some((r) => String(r).toUpperCase() === "OPERATOR");
+  }
+
+  // ---------------------------------------------------------------- Queue
+  async loadRecommendations() {
+    const gen = ++this._loadGen;
+    this.recsState = "loading";
+    this.recsError = null;
+    this.render();
+    const res = await this._request(`/api/v1/eaios/oro/recommendations?limit=${QUEUE_LIMIT}`);
+    if (gen !== this._loadGen) return this.recommendations;
+    if (res.ok) {
+      this.recommendations = Array.isArray(res.data) ? res.data : [];
+      this.recsState = "loaded";
+      this.recsLoadedAt = Date.now();
+    } else {
+      if (res.kind === "unauthenticated") this._handleUnauthenticated();
+      this.recsState = "error";
+      this.recsError = res;
+    }
+    this.render();
+    return this.recommendations;
+  }
+
+  _counts() {
+    const c = { PENDING_APPROVAL: 0, APPROVED: 0, REJECTED: 0 };
+    for (const r of this.recommendations) if (c[r.status] !== undefined) c[r.status] += 1;
+    return c;
+  }
+
+  _visibleRecommendations() {
+    const q = this.search.trim().toLowerCase();
+    return this.recommendations.filter((r) => {
+      if (r.status !== this.filter) return false;
+      if (!q) return true;
+      return [r.recommendation_id, r.template_id, r.recommender_id].some((v) => String(v || "").toLowerCase().includes(q));
+    });
+  }
+
+  // ---------------------------------------------------------------- Detail
+  async selectRecommendation(id) {
+    if (!id) return;
+    const gen = ++this._detailGen;
+    this.selectedId = id;
+    this.detailState = "loading";
+    this.detailError = null;
+    this.decisionsError = null;
+    this.pendingDecision = null;
+    if (!this.lastDecision || this.lastDecision.recommendation_id !== id) this.flash = null;
+    this.render();
+    const enc = encodeURIComponent(id);
+    const [rec, dec] = await Promise.all([
+      this._request(`/api/v1/eaios/oro/recommendations/${enc}`),
+      this._request(`/api/v1/eaios/oro/recommendations/${enc}/decisions`),
+    ]);
+    if (gen !== this._detailGen) return;
+    if (rec.ok && rec.data) {
+      this.selected = rec.data;
+      this.detailState = "loaded";
+    } else {
+      if (rec.kind === "unauthenticated") this._handleUnauthenticated();
+      this.selected = null;
+      this.detailState = "error";
+      this.detailError = rec;
+    }
+    if (dec.ok) {
+      this.decisions = Array.isArray(dec.data) ? dec.data : [];
+    } else {
+      this.decisions = [];
+      this.decisionsError = dec;
+    }
+    this.render();
+  }
+
+  clearSelection() {
+    this.selectedId = null;
+    this.selected = null;
+    this.decisions = [];
+    this.detailState = "idle";
+    this.pendingDecision = null;
+    this.render();
+  }
+
+  _fourEyesBlocked() {
+    return Boolean(this.sessionUser && this.selected && this.sessionUser.user_id && this.sessionUser.user_id === this.selected.recommender_id);
+  }
+
+  _decisionEligible() {
+    return (
+      this.sessionState === "authenticated" &&
+      this._isOperator() &&
+      this.selected &&
+      this.selected.status === "PENDING_APPROVAL" &&
+      !this._fourEyesBlocked() &&
+      !this.halted &&
+      !this.submitting
+    );
+  }
+
+  // ---------------------------------------------------------------- Decisions
+  requestDecision(decision) {
+    if (!this._decisionEligible()) return;
+    if (decision !== "APPROVE" && decision !== "REJECT") return;
+    this.pendingDecision = decision;
+    this.render();
+  }
+
+  cancelDecision() {
+    if (this.submitting) return;
+    this.pendingDecision = null;
+    this.render();
+  }
+
+  async confirmDecision() {
+    const decision = this.pendingDecision;
+    const rec = this.selected;
+    if (!decision || !rec || this.submitting) return;
+    this.submitting = true;
+    this.render();
+    const id = rec.recommendation_id;
+    const res = await this._request(`/api/v1/eaios/oro/recommendations/${encodeURIComponent(id)}/decision`, {
+      method: "POST",
+      body: { decision },
+    });
+    this.submitting = false;
+    this.pendingDecision = null;
+
+    if (res.ok) {
+      const d = res.data || {};
+      if (d.action_executed !== false) {
+        this.halted = true;
+        this.lastDecision = null;
+        this.flash = {
+          type: "error",
+          html: `<strong>Unexpected server response — decision actions halted.</strong> The server returned <code class="ow-code">action_executed=${esc(JSON.stringify(d.action_executed ?? null))}</code>. The fail-closed outcome could not be confirmed. Do not retry; escalate to the platform administrator.`,
+        };
+      } else {
+        this.lastDecision = d;
+        const verb = d.decision === "REJECT" ? "Rejection" : "Approval";
+        this.flash = {
+          type: "success",
+          html: `<strong>${esc(verb)} recorded.</strong> Decision <code class="ow-code">${esc(d.decision_id || "—")}</code> by <code class="ow-code">${esc(d.approver_id || "—")}</code>. <span class="ow-tag ow-tag-live">Server-confirmed</span><code class="ow-code">action_executed=false</code> — no external action was executed.`,
+        };
+      }
+      await Promise.all([this.selectRecommendation(id), this.loadRecommendations()]);
+      return;
+    }
+
+    this.lastDecision = null;
+    if (res.kind === "unauthenticated") {
+      this._handleUnauthenticated();
+      this.flash = { type: "error", html: "<strong>Session expired.</strong> Your decision was not recorded. Sign in again to continue." };
+    } else if (res.kind === "forbidden") {
+      this.flash = { type: "error", html: `<strong>Decision refused by server (HTTP 403).</strong> ${esc(res.detail)}` };
+    } else if (res.kind === "network") {
+      this.flash = { type: "error", html: `<strong>Decision not recorded.</strong> ${esc(res.detail)} Check connectivity and try again.` };
+    } else if (res.kind === "conflict" || res.kind === "not_found") {
+      this.flash = { type: "warn", html: `<strong>Decision not recorded (HTTP ${esc(res.status)}).</strong> ${esc(res.detail)}` };
+    } else {
+      this.flash = { type: "error", html: `<strong>Decision not recorded — service error (HTTP ${esc(res.status)}).</strong> ${esc(res.detail)}` };
+    }
+    this.render();
+  }
+
+  // ---------------------------------------------------------------- Compat API
+  async loadExecutions() {
+    return this.loadRecommendations();
+  }
+
+  async selectExecution(id) {
+    return this.selectRecommendation(id);
+  }
+
+  get executions() {
+    return this.recommendations;
+  }
+
+  async submitDecision(id, decision) {
+    if (!this.selected || this.selected.recommendation_id !== id) await this.selectRecommendation(id);
+    const norm = String(decision || "").toUpperCase().startsWith("REJ") ? "REJECT" : "APPROVE";
+    this.requestDecision(norm);
+  }
+
+  getControlPlaneSummary() {
+    const c = this._counts();
+    return { pendingApprovals: c.PENDING_APPROVAL, degradedWorkflows: 0, externalDispatch: "0 (FAIL-CLOSED, policy)" };
   }
 
   async fetchDelegatedExecutions() {
     this.delegatedError = null;
-    try {
-      const resp = await fetch(`${this.baseUrl}/api/v1/operator/delegated-executions`, {
-        method: "GET",
-        credentials: "include",
-        headers: this._headers(),
-      });
-      if (resp.status === 401 || resp.status === 403) {
-        this.delegatedExecutions = [];
-        this.delegatedError = resp.status === 401 ? "Session expired or unauthorized" : "Operator role required";
-        return [];
-      }
-      if (!resp.ok) {
-        this.delegatedExecutions = [];
-        this.delegatedError = `Delegated executions unavailable (${resp.status})`;
-        return [];
-      }
-      const data = await resp.json();
-      this.delegatedExecutions = Array.isArray(data) ? data : [];
+    const res = await this._request("/api/v1/operator/delegated-executions");
+    if (res.ok) {
+      this.delegatedExecutions = Array.isArray(res.data) ? res.data : [];
       return this.delegatedExecutions;
-    } catch (_err) {
-      this.delegatedExecutions = [];
-      this.delegatedError = "Delegated executions unavailable";
-      return [];
     }
-  }
-
-  _bindEvents() {
-    if (!this.root || this._eventsBound) return;
-    this._eventsBound = true;
-    this.root.addEventListener("click", (e) => {
-      const item = e.target.closest("[data-id]");
-      if (item && item.dataset.id) {
-        this.selectExecution(item.dataset.id);
-        return;
-      }
-      const btn = e.target.closest("button[data-action]");
-      if (btn && this.selected && (this.selected.recommendation_id || this.selected.execution_id)) {
-        this.submitDecision(this.selected.recommendation_id || this.selected.execution_id, btn.dataset.action);
-      }
-    });
-  }
-
-  async checkSession() {
-    try {
-      const resp = await fetch(`${this.baseUrl}/auth/me`, { credentials: "include" });
-      if (resp.status === 401 || resp.status === 403) {
-        this.sessionUser = null;
-        this.csrfToken = "";
-        this.render();
-        return false;
-      }
-      if (!resp.ok) throw new Error(`HTTP ${resp.status}`);
-      const data = await resp.json();
-      this.sessionUser = data;
-      this.csrfToken = data.csrf_token || "";
-      this.render();
-      await Promise.all([this.fetchDiagnostics(), this.loadExecutions()]);
-      return true;
-    } catch (_err) {
-      this.sessionUser = null;
-      this.render();
-      return false;
-    }
-  }
-
-  async loadExecutions() {
-    this.error = null;
-    try {
-      const resp = await fetch(`${this.baseUrl}/api/v1/eaios/oro/recommendations?limit=25`, {
-        headers: this._headers(),
-        credentials: "include",
-      });
-      if (!resp.ok) {
-        const body = await resp.json().catch(() => ({}));
-        throw new Error(`HTTP ${resp.status}: ${body.detail || resp.statusText}`);
-      }
-      this.executions = await resp.json();
-    } catch (err) {
-      this.executions = [];
-      this.error = err.message || "Service unavailable";
-    }
-    this.render();
-  }
-
-  async selectExecution(executionId) {
-    this.error = null;
-    try {
-      const [resp, decResp] = await Promise.all([
-        fetch(`${this.baseUrl}/api/v1/eaios/oro/recommendations/${executionId}`, {
-          headers: this._headers(),
-          credentials: "include",
-        }),
-        fetch(`${this.baseUrl}/api/v1/eaios/oro/recommendations/${executionId}/decisions`, {
-          headers: this._headers(),
-          credentials: "include",
-        }),
-      ]);
-      if (!resp.ok) {
-        const body = await resp.json().catch(() => ({}));
-        throw new Error(`HTTP ${resp.status}: ${body.detail || resp.statusText}`);
-      }
-      this.selected = await resp.json();
-      this.selected.decisions = decResp && decResp.ok ? await decResp.json() : [];
-    } catch (err) {
-      this.error = err.message || "Failed to load execution";
-    }
-    this.render();
-  }
-
-  async submitDecision(executionId, decision, notes = "") {
-    this.error = null;
-    try {
-      const resp = await fetch(`${this.baseUrl}/api/v1/eaios/oro/recommendations/${executionId}/decision`, {
-        method: "POST",
-        headers: this._headers(),
-        credentials: "include",
-        body: JSON.stringify({ decision, notes }),
-      });
-      if (!resp.ok) {
-        const body = await resp.json().catch(() => ({}));
-        throw new Error(`HTTP ${resp.status}: ${body.detail || resp.statusText}`);
-      }
-      await resp.json();
-      await this.selectExecution(executionId);
-      await this.loadExecutions();
-    } catch (err) {
-      this.error = err.message || "Decision failed";
-      this.render();
-    }
-  }
-
-  getControlPlaneSummary() {
-    const pending = this.executions.filter((e) => e.status === "PAUSED_PENDING_INPUT").length;
-    const degraded = this.executions.filter((e) => e.status === "DEGRADED_PARTIAL" || e.status === "FAILED").length;
-    return { pendingApprovals: pending, degradedWorkflows: degraded, externalDispatch: "0 (FAIL-CLOSED)" };
+    this.delegatedExecutions = [];
+    if (res.status === 401) this.delegatedError = "Session expired or unauthorized";
+    else if (res.status === 403) this.delegatedError = "Operator role required";
+    else if (res.status) this.delegatedError = `Delegated executions unavailable (${res.status})`;
+    else this.delegatedError = "Delegated executions unavailable";
+    return [];
   }
 
   async fetchDiagnostics() {
     const gen = ++this._diagnosticsGen;
     this.diagnosticsError = null;
-    try {
-      const resp = await fetch(`${this.baseUrl}/api/v1/ops/diagnostics`, {
-        headers: this._headers(),
-        credentials: "include",
-      });
-      if (gen !== this._diagnosticsGen) return;
-      if (!resp.ok) {
-        this.diagnosticsError = `Diagnostics request failed (HTTP ${resp.status})`;
-        this.render();
-        return;
-      }
-      const data = await resp.json();
-      if (gen !== this._diagnosticsGen) return;
-      this.diagnostics = {
-        status: data.status || "UNAVAILABLE",
-        timestamp: data.timestamp || "",
-        correlation_id: data.correlation_id || "",
-        database: data.database
-          ? {
-              status: data.database.status || "UNAVAILABLE",
-              latency_ms: data.database.latency_ms ?? null,
-              reason: data.database.reason || null,
-            }
-          : null,
-        queue: data.queue
-          ? {
-              status: data.queue.status || "UNAVAILABLE",
-              pending_count: data.queue.pending_count ?? null,
-              dead_letter_count: data.queue.dead_letter_count ?? null,
-              oldest_pending_age_seconds: data.queue.oldest_pending_age_seconds ?? null,
-              reason: data.queue.reason || null,
-            }
-          : null,
-      };
-    } catch (_err) {
-      if (gen !== this._diagnosticsGen) return;
-      this.diagnosticsError = "Diagnostics probe unreachable";
+    const res = await this._request("/api/v1/ops/diagnostics");
+    if (gen !== this._diagnosticsGen) return;
+    if (!res.ok) {
+      this.diagnosticsError = res.status ? `Diagnostics request failed (HTTP ${res.status})` : "Diagnostics probe unreachable";
+      this.render();
+      return;
     }
+    const data = res.data || {};
+    this.diagnostics = {
+      status: data.status || "UNAVAILABLE",
+      timestamp: data.timestamp || "",
+      correlation_id: data.correlation_id || "",
+      database: data.database
+        ? { status: data.database.status || "UNAVAILABLE", latency_ms: data.database.latency_ms ?? null, reason: data.database.reason || null }
+        : null,
+      queue: data.queue
+        ? {
+            status: data.queue.status || "UNAVAILABLE",
+            pending_count: data.queue.pending_count ?? null,
+            dead_letter_count: data.queue.dead_letter_count ?? null,
+            oldest_pending_age_seconds: data.queue.oldest_pending_age_seconds ?? null,
+            reason: data.queue.reason || null,
+          }
+        : null,
+    };
     this.render();
   }
 
   _renderDiagnostics() {
     if (this.diagnosticsError) {
-      return `<div class="ow-diagnostics ow-diag-error" data-testid="ow-diagnostics" role="status" style="display:flex;flex-wrap:wrap;gap:8px;align-items:center;padding:8px 10px;border-radius:6px;border:1px solid #f59e0b;margin-bottom:8px;font-size:12px;">
-        <strong>DIAGNOSTICS_FETCH_FAILED</strong>
-        <span>${this.diagnosticsError}</span>
-      </div>`;
+      return `<div class="ow-banner ow-banner-warn" data-testid="ow-diagnostics" role="status"><strong>DIAGNOSTICS_FETCH_FAILED</strong> <span>${esc(this.diagnosticsError)}</span></div>`;
     }
     if (!this.diagnostics) return "";
     const d = this.diagnostics;
-    const dbPart = d.database
-      ? `DB: ${d.database.status}${d.database.latency_ms != null ? ` (${d.database.latency_ms}ms)` : ""}${d.database.reason ? ` [${d.database.reason}]` : ""}`
-      : "";
-    const qPart = d.queue
-      ? `Queue: ${d.queue.status}${d.queue.pending_count != null ? ` (pending=${d.queue.pending_count}, dlq=${d.queue.dead_letter_count ?? 0})` : ""}${d.queue.reason ? ` [${d.queue.reason}]` : ""}`
-      : "";
-    return `<div class="ow-diagnostics" data-testid="ow-diagnostics" role="status" style="display:flex;flex-wrap:wrap;gap:8px;align-items:center;padding:8px 10px;border-radius:6px;border:1px solid #334155;margin-bottom:8px;font-size:12px;">
-      <strong data-testid="ow-diagnostics-status">${d.status}</strong>
-      ${dbPart ? `<span>${dbPart}</span>` : ""}
-      ${qPart ? `<span>${qPart}</span>` : ""}
+    const db = d.database ? `DB: ${d.database.status}${d.database.latency_ms != null ? ` (${d.database.latency_ms}ms)` : ""}${d.database.reason ? ` [${d.database.reason}]` : ""}` : "";
+    const q = d.queue ? `Queue: ${d.queue.status}${d.queue.pending_count != null ? ` (pending=${d.queue.pending_count}, dlq=${d.queue.dead_letter_count ?? 0})` : ""}${d.queue.reason ? ` [${d.queue.reason}]` : ""}` : "";
+    return `<div class="ow-banner ow-banner-info" data-testid="ow-diagnostics" role="status"><span class="ow-tag ow-tag-live">Live diagnostics</span><strong data-testid="ow-diagnostics-status">${esc(d.status)}</strong>${db ? ` <span>${esc(db)}</span>` : ""}${q ? ` <span>${esc(q)}</span>` : ""}</div>`;
+  }
+
+  // ---------------------------------------------------------------- Events
+  _bindEvents() {
+    if (!this.root || this._eventsBound) return;
+    this._eventsBound = true;
+    this.root.addEventListener("click", (e) => {
+      const t = e.target.closest("[data-ow]");
+      if (!t || !this.root.contains(t)) return;
+      const action = t.dataset.ow;
+      if (action === "select") this.selectRecommendation(t.dataset.id);
+      else if (action === "filter") {
+        this.filter = t.dataset.status;
+        this.render();
+      } else if (action === "refresh") this.loadRecommendations();
+      else if (action === "decide") this.requestDecision(t.dataset.decision);
+      else if (action === "confirm") this.confirmDecision();
+      else if (action === "cancel") this.cancelDecision();
+      else if (action === "back") this.clearSelection();
+      else if (action === "retry-session") this.checkSession();
+      else if (action === "logout") this.logout();
+      else if (action === "modal-backdrop" && e.target === t) this.cancelDecision();
+    });
+    this.root.addEventListener("input", (e) => {
+      if (e.target && e.target.dataset && e.target.dataset.ow === "search") {
+        this.search = e.target.value;
+        const pos = e.target.selectionStart;
+        this.render();
+        const input = this.root.querySelector('[data-ow="search"]');
+        if (input) {
+          input.focus();
+          try { input.setSelectionRange(pos, pos); } catch (_e) { /* noop */ }
+        }
+      }
+    });
+    this.root.addEventListener("keydown", (e) => {
+      if (e.key === "Escape" && this.pendingDecision) {
+        e.preventDefault();
+        this.cancelDecision();
+        return;
+      }
+      if (this.pendingDecision && e.key === "Tab") {
+        const focusables = Array.from(this.root.querySelectorAll(".ow-modal button:not([disabled])"));
+        if (focusables.length) {
+          const first = focusables[0];
+          const last = focusables[focusables.length - 1];
+          if (e.shiftKey && document.activeElement === first) { e.preventDefault(); last.focus(); }
+          else if (!e.shiftKey && document.activeElement === last) { e.preventDefault(); first.focus(); }
+        }
+        return;
+      }
+      const item = e.target.closest && e.target.closest(".ow-item");
+      if (item && (e.key === "ArrowDown" || e.key === "ArrowUp")) {
+        e.preventDefault();
+        const items = Array.from(this.root.querySelectorAll(".ow-item"));
+        const idx = items.indexOf(item);
+        const next = items[e.key === "ArrowDown" ? Math.min(idx + 1, items.length - 1) : Math.max(idx - 1, 0)];
+        if (next) next.focus();
+      }
+      const tab = e.target.closest && e.target.closest(".ow-tab");
+      if (tab && (e.key === "ArrowRight" || e.key === "ArrowLeft")) {
+        e.preventDefault();
+        const tabs = Array.from(this.root.querySelectorAll(".ow-tab"));
+        const idx = tabs.indexOf(tab);
+        const next = tabs[(idx + (e.key === "ArrowRight" ? 1 : tabs.length - 1)) % tabs.length];
+        this.filter = next.dataset.status;
+        this.render();
+        const nt = this.root.querySelector(`.ow-tab[data-status="${next.dataset.status}"]`);
+        if (nt) nt.focus();
+      }
+    });
+  }
+
+  // ---------------------------------------------------------------- Rendering
+  _ensureStyles() {
+    if (typeof document === "undefined" || document.getElementById("ow-styles")) return;
+    const style = document.createElement("style");
+    style.id = "ow-styles";
+    style.textContent = OW_STYLES;
+    document.head.appendChild(style);
+  }
+
+  _renderHeader() {
+    let identity;
+    if (this.sessionState === "authenticated" && this.sessionUser) {
+      const u = this.sessionUser;
+      identity = `<div class="ow-identity" data-testid="ow-identity">
+        <span class="badge badge-success">Signed in</span>
+        <span>Operator <code class="ow-code">${esc(u.user_id)}</code></span>
+        <span class="ow-muted">Tenant ${esc(u.tenant_id || "—")}</span>
+        <button type="button" class="ow-btn ow-btn-ghost" data-ow="logout" style="min-height:32px;padding:4px 10px;font-size:.75rem;">Sign out</button>
+      </div>`;
+    } else if (this.sessionState === "unknown") {
+      identity = `<div class="ow-identity" role="status"><span class="ow-muted">Verifying session…</span></div>`;
+    } else {
+      identity = `<div class="ow-identity"><span class="badge badge-warning">Not signed in</span></div>`;
+    }
+    return `<header class="ow-header">
+      <div>
+        <h2 class="ow-title">Four-Eyes Approval Queue</h2>
+        <p class="ow-subtitle">Review agent recommendations and record an independent human decision. A recommendation is never an action — <strong>RECOMMENDATION != ACTION</strong>.</p>
+      </div>
+      ${identity}
+    </header>`;
+  }
+
+  _renderGuardrails() {
+    return `<section class="ow-guardrails" aria-label="Governance guardrails">
+      <div class="ow-guard" data-testid="ow-guard-dispatch"><span class="ow-tag ow-tag-policy">Policy</span><strong>External dispatch disabled</strong><br><code>EAIOS_EXTERNAL_DISPATCH=0</code> — approving records a human decision only; this workbench never triggers execution.</div>
+      <div class="ow-guard"><span class="ow-tag ow-tag-policy">Policy</span><strong>Four-Eyes separation</strong><br>The recommender cannot decide on their own recommendation. The server enforces this (HTTP 403); the UI check is advisory.</div>
+      <div class="ow-guard" data-testid="ow-guard-action"><span class="ow-tag ${this.lastDecision ? "ow-tag-live" : "ow-tag-policy"}">${this.lastDecision ? "Server-confirmed" : "Policy"}</span><strong>Fail-closed outcome</strong><br>${this.lastDecision ? `Last decision returned <code>action_executed=false</code>.` : `Each confirmed decision must return <code>action_executed=false</code>.`}</div>
+    </section>`;
+  }
+
+  _renderSignIn() {
+    const loginHref = `${this.baseUrl}/api/v1/auth/login`;
+    if (this.sessionState === "error") {
+      return `<div class="ow-panel"><div class="ow-banner ow-banner-error" role="alert"><strong>Unable to verify your session.</strong> The authentication service could not be reached.</div>
+        <button type="button" class="ow-btn ow-btn-ghost" data-ow="retry-session">Retry</button></div>`;
+    }
+    return `<div class="ow-panel" data-testid="ow-signin">
+      <div class="ow-banner ow-banner-info" role="status"><strong>Sign in required.</strong> The approval queue is available to individually authenticated operators (Keycloak SSO). Shared accounts are not permitted.</div>
+      <div class="ow-actions"><a class="ow-btn ow-btn-approve" style="text-decoration:none;display:inline-flex;align-items:center;" href="${esc(loginHref)}">Sign in with SSO</a>
+      <button type="button" class="ow-btn ow-btn-ghost" data-ow="retry-session">I've signed in — refresh</button></div>
+    </div>`;
+  }
+
+  _renderQueue() {
+    const counts = this._counts();
+    const tabs = RECOMMENDATION_STATUSES.map(
+      (s) => `<button type="button" role="tab" class="ow-tab" data-ow="filter" data-status="${s}" aria-selected="${this.filter === s}" tabindex="${this.filter === s ? 0 : -1}" data-testid="ow-tab-${s}">${esc(STATUS_LABELS[s])}<span class="ow-count">${counts[s]}</span></button>`
+    ).join("");
+
+    let body;
+    let stale = "";
+    if (this.recsState === "loading" && !this.recsLoadedAt) {
+      body = `<div class="ow-state" role="status" data-testid="ow-queue-loading">Loading recommendations…</div>`;
+    } else if (this.recsState === "error" && !this.recsLoadedAt) {
+      body = `<div class="ow-banner ow-banner-error" role="alert" data-testid="ow-queue-error"><strong>Queue unavailable.</strong> ${esc(this.recsError ? this.recsError.detail : "")}</div>
+        <button type="button" class="ow-btn ow-btn-ghost" data-ow="refresh">Retry</button>`;
+    } else {
+      if (this.recsState === "error") {
+        stale = `<div class="ow-banner ow-banner-warn" role="status" data-testid="ow-queue-stale"><strong>Showing last loaded data.</strong> Refresh failed: ${esc(this.recsError ? this.recsError.detail : "")}</div>`;
+      } else if (this.recsLoadedAt && Date.now() - this.recsLoadedAt > STALE_AFTER_MS) {
+        stale = `<div class="ow-banner ow-banner-warn" role="status" data-testid="ow-queue-stale">This list may be out of date. Refresh to see the latest decisions.</div>`;
+      }
+      const rows = this._visibleRecommendations();
+      if (!rows.length) {
+        const msg = this.search.trim()
+          ? "No recommendations match your search."
+          : this.filter === "PENDING_APPROVAL"
+          ? "No recommendations are awaiting approval. You're all caught up."
+          : `No ${STATUS_LABELS[this.filter].toLowerCase()} recommendations.`;
+        body = `<div class="ow-state" data-testid="ow-queue-empty">${esc(msg)}</div>`;
+      } else {
+        body = `<ul class="ow-list" role="list" aria-label="${esc(STATUS_LABELS[this.filter])} recommendations" data-testid="ow-queue-list">${rows
+          .map((r) => {
+            const mine = this.sessionUser && r.recommender_id === this.sessionUser.user_id;
+            return `<li><button type="button" class="ow-item" data-ow="select" data-id="${esc(r.recommendation_id)}" aria-current="${r.recommendation_id === this.selectedId}" data-testid="ow-item">
+              <span class="ow-item-row"><strong title="${esc(r.recommendation_id)}">${esc(shortId(r.recommendation_id))}</strong><span class="badge ${STATUS_BADGE[r.status] || ""}">${esc(STATUS_LABELS[r.status] || r.status)}</span></span>
+              <span class="ow-item-meta">${r.template_id ? esc(r.template_id) : "Template not provided"}</span>
+              <span class="ow-item-meta">Recommender ${esc(shortId(r.recommender_id) || "unknown")}${mine ? " · <strong>You</strong>" : ""} · ${fmtTime(r.created_at)}</span>
+            </button></li>`;
+          })
+          .join("")}</ul>`;
+      }
+    }
+
+    return `<section class="ow-panel ow-queue-panel" aria-label="Approval queue">
+      <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;margin-bottom:10px;">
+        <h3 class="ow-panel-title" style="margin:0;">Queue</h3>
+        <button type="button" class="ow-btn ow-btn-ghost" data-ow="refresh" style="min-height:30px;padding:4px 10px;font-size:.75rem;" ${this.recsState === "loading" ? "disabled" : ""} data-testid="ow-refresh">${this.recsState === "loading" ? "Refreshing…" : "Refresh"}</button>
+      </div>
+      <div class="ow-tabs" role="tablist" aria-label="Filter by status">${tabs}</div>
+      <label class="ow-muted" style="font-size:.72rem;display:block;margin-bottom:4px;" for="ow-search-input">Search by ID, template or recommender</label>
+      <input id="ow-search-input" class="ow-search" type="search" data-ow="search" value="${esc(this.search)}" autocomplete="off" placeholder="Search…">
+      ${stale}${body}
+    </section>`;
+  }
+
+  _renderEvidence(rec) {
+    const snap = parseSnapshot(rec.snapshot_json);
+    if (snap.state === "missing") return `<div class="ow-state">${notProvided("No evidence snapshot provided")}</div>`;
+    if (snap.state === "unparsed") {
+      return `<div class="ow-banner ow-banner-warn">Evidence is not valid JSON; shown as raw text.</div><pre class="ow-pre" data-testid="ow-evidence">${esc(snap.value)}</pre>`;
+    }
+    const v = snap.value;
+    let summary = "";
+    if (v && typeof v === "object" && !Array.isArray(v)) {
+      const keys = Object.keys(v);
+      if (keys.length) {
+        summary = `<dl class="ow-dl">${keys
+          .slice(0, 12)
+          .map((k) => {
+            const val = v[k];
+            const display = val === null ? notProvided("null") : typeof val === "object" ? `<span class="ow-muted">${Array.isArray(val) ? `List (${val.length})` : "Object"} — see JSON below</span>` : esc(String(val));
+            return `<dt>${esc(k)}</dt><dd>${display}</dd>`;
+          })
+          .join("")}</dl>`;
+      }
+    }
+    return `${summary}<pre class="ow-pre" data-testid="ow-evidence">${esc(JSON.stringify(v, null, 2))}</pre>`;
+  }
+
+  _renderDecisionPanel(rec) {
+    if (this.halted) {
+      return `<div class="ow-banner ow-banner-error" role="alert" data-testid="ow-halted"><strong>Decision actions halted.</strong> An unexpected server response was received. Reload the page after the platform administrator confirms the guardrail state.</div>`;
+    }
+    if (rec.status !== "PENDING_APPROVAL") {
+      return `<div class="ow-banner ow-banner-info" role="status" data-testid="ow-decided">This recommendation has already been decided (<strong>${esc(STATUS_LABELS[rec.status] || rec.status)}</strong>). No further decision is possible.</div>`;
+    }
+    const blocked = this._fourEyesBlocked();
+    const notOperator = this.sessionState === "authenticated" && !this._isOperator();
+    const eligible = this._decisionEligible();
+    let notice = "";
+    if (blocked) {
+      notice = `<div class="ow-banner ow-banner-warn" role="note" data-testid="ow-four-eyes-block"><strong>Four-Eyes Policy: You created this recommendation and cannot approve it.</strong><br>Another authorised operator must review and decide.</div>`;
+    } else if (notOperator) {
+      notice = `<div class="ow-banner ow-banner-warn" role="note">Your account does not hold the OPERATOR role required to decide.</div>`;
+    } else if (eligible) {
+      notice = `<p class="ow-muted" style="font-size:.8rem;margin:0 0 8px;">You are an independent reviewer for this recommendation. Your decision will be attributed to your identity and recorded in the audit history.</p>`;
+    }
+    const dis = eligible ? "" : "disabled";
+    const describedBy = blocked ? 'aria-describedby="ow-four-eyes-reason"' : "";
+    return `${notice}<div class="ow-actions">
+      <button type="button" class="ow-btn ow-btn-approve" data-ow="decide" data-decision="APPROVE" data-action="approve" ${dis} ${describedBy} data-testid="ow-approve">Approve</button>
+      <button type="button" class="ow-btn ow-btn-reject" data-ow="decide" data-decision="REJECT" data-action="reject" ${dis} ${describedBy} data-testid="ow-reject">Reject</button>
+      ${blocked ? '<span id="ow-four-eyes-reason" class="ow-muted" style="font-size:.75rem;">Disabled by Four-Eyes policy</span>' : ""}
+    </div>`;
+  }
+
+  _renderHistory() {
+    if (this.decisionsError) {
+      return `<div class="ow-banner ow-banner-warn" role="status">Decision history unavailable: ${esc(this.decisionsError.detail)}</div>`;
+    }
+    if (!this.decisions.length) return `<div class="ow-state" data-testid="ow-history-empty">No decisions recorded yet.</div>`;
+    const sorted = [...this.decisions].sort((a, b) => String(a.created_at || "").localeCompare(String(b.created_at || "")));
+    return `<div class="ow-table-wrap"><table class="ow-table" data-testid="ow-history"><thead><tr><th scope="col">When</th><th scope="col">Decision</th><th scope="col">Approver</th><th scope="col">action_executed</th><th scope="col">Decision ID</th></tr></thead><tbody>${sorted
+      .map((d) => {
+        const ae = d.action_executed;
+        const aeHtml = ae === false ? '<span class="badge badge-success">false</span>' : `<span class="badge badge-danger">${esc(JSON.stringify(ae ?? null))}</span>`;
+        const decBadge = d.decision === "APPROVE" ? "badge-success" : d.decision === "REJECT" ? "badge-danger" : "";
+        return `<tr><td>${fmtTime(d.created_at)}</td><td><span class="badge ${decBadge}">${esc(d.decision || "—")}</span></td><td><code class="ow-code">${esc(d.approver_id || "—")}</code></td><td>${aeHtml}</td><td><code class="ow-code" title="${esc(d.decision_id)}">${esc(shortId(d.decision_id) || "—")}</code></td></tr>`;
+      })
+      .join("")}</tbody></table></div>
+      <p class="ow-muted" style="font-size:.74rem;margin:8px 0 0;">An approval records a governed human decision. It does not execute any external action.</p>`;
+  }
+
+  _renderDetail() {
+    if (!this.selectedId) {
+      return `<section class="ow-panel ow-detail-panel" aria-label="Recommendation detail"><div class="ow-state" data-testid="ow-detail-empty"><strong>Select a recommendation</strong><br>Choose an item from the queue to review its evidence and decision history.</div></section>`;
+    }
+    const back = `<button type="button" class="ow-btn ow-btn-ghost ow-back" data-ow="back" style="margin-bottom:10px;">← Back to queue</button>`;
+    if (this.detailState === "loading" && !this.selected) {
+      return `<section class="ow-panel ow-detail-panel" aria-label="Recommendation detail">${back}<div class="ow-state" role="status">Loading recommendation…</div></section>`;
+    }
+    if (this.detailState === "error" || !this.selected) {
+      const e = this.detailError || {};
+      const msg = e.kind === "not_found" ? "This recommendation was not found or is not visible to your tenant." : esc(e.detail || "Recommendation unavailable.");
+      return `<section class="ow-panel ow-detail-panel" aria-label="Recommendation detail">${back}<div class="ow-banner ow-banner-error" role="alert" data-testid="ow-detail-error"><strong>Unable to load recommendation.</strong> ${msg}</div></section>`;
+    }
+    const r = this.selected;
+    const mine = this.sessionUser && r.recommender_id === this.sessionUser.user_id;
+    const flash = this.flash ? `<div class="ow-banner ow-banner-${this.flash.type}" role="${this.flash.type === "success" ? "status" : "alert"}" data-testid="ow-flash">${this.flash.html}</div>` : "";
+    return `<section class="ow-panel ow-detail-panel" aria-label="Recommendation detail" data-testid="ow-detail">
+      ${back}
+      <div style="display:flex;justify-content:space-between;align-items:flex-start;gap:10px;flex-wrap:wrap;margin-bottom:12px;">
+        <div><h3 style="margin:0;font-size:1.05rem;">Recommendation review</h3><code class="ow-code" data-testid="ow-detail-id">${esc(r.recommendation_id)}</code></div>
+        <span class="badge ${STATUS_BADGE[r.status] || ""}" data-testid="ow-detail-status">${esc(STATUS_LABELS[r.status] || r.status || "Unknown")}</span>
+      </div>
+      ${flash}
+      <dl class="ow-dl">
+        <dt>Template</dt><dd>${r.template_id ? `${esc(r.template_id)}${r.template_version ? ` <span class="ow-muted">v${esc(r.template_version)}</span>` : ""}` : notProvided()}</dd>
+        <dt>Recommender</dt><dd><code class="ow-code" data-testid="ow-detail-recommender">${esc(r.recommender_id || "")}</code>${mine ? ' <span class="badge badge-accent">You</span>' : ""}</dd>
+        <dt>Tenant</dt><dd>${r.tenant_id ? esc(r.tenant_id) : notProvided()}</dd>
+        <dt>Created</dt><dd>${fmtTime(r.created_at)}</dd>
+        <dt>Correlation ID</dt><dd>${r.correlation_id ? `<code class="ow-code">${esc(r.correlation_id)}</code>` : notProvided()}</dd>
+      </dl>
+      <h4 class="ow-section-h">Decision</h4>
+      ${this._renderDecisionPanel(r)}
+      <h4 class="ow-section-h">Evidence snapshot</h4>
+      ${this._renderEvidence(r)}
+      <h4 class="ow-section-h">Decision history</h4>
+      ${this._renderHistory()}
+    </section>`;
+  }
+
+  _renderModal() {
+    if (!this.pendingDecision || !this.selected) return "";
+    const approve = this.pendingDecision === "APPROVE";
+    const verb = approve ? "Approve" : "Reject";
+    return `<div class="ow-modal-backdrop" data-ow="modal-backdrop">
+      <div class="ow-modal" role="dialog" aria-modal="true" aria-labelledby="ow-modal-title" aria-describedby="ow-modal-desc" data-testid="ow-confirm">
+        <h3 id="ow-modal-title">${verb} this recommendation?</h3>
+        <p id="ow-modal-desc">You are recording a <strong>${approve ? "APPROVE" : "REJECT"}</strong> decision for <code class="ow-code">${esc(this.selected.recommendation_id)}</code>. The decision is attributed to you and cannot be changed afterwards.</p>
+        <p><span class="ow-tag ow-tag-policy">Policy</span>No external action will be executed (<code class="ow-code">EAIOS_EXTERNAL_DISPATCH=0</code>).</p>
+        <div class="ow-actions" style="justify-content:flex-end;">
+          <button type="button" class="ow-btn ow-btn-ghost" data-ow="cancel" ${this.submitting ? "disabled" : ""} data-testid="ow-confirm-cancel">Cancel</button>
+          <button type="button" class="ow-btn ${approve ? "ow-btn-approve" : "ow-btn-reject"}" data-ow="confirm" ${this.submitting ? 'disabled aria-busy="true"' : ""} data-testid="ow-confirm-submit">${this.submitting ? "Submitting…" : `Confirm ${verb.toLowerCase()}`}</button>
+        </div>
+      </div>
     </div>`;
   }
 
   render() {
     if (!this.root) return;
-    const diagHtml = this._renderDiagnostics();
-    const errHtml = this.error ? `<div class="ow-error" role="alert">${this.error}</div>` : "";
-    const listHtml = this.executions.length
-      ? this.executions.map((e) => {
-          const id = e.recommendation_id || e.execution_id;
-          return `<li data-id="${id}" style="cursor:pointer;padding:6px 0;">${id} — <strong>${e.status}</strong> (Recommender: ${e.recommender_id || "unknown"})</li>`;
-        }).join("")
-      : "<li>No live executions loaded.</li>";
-    const selId = this.selected ? (this.selected.recommendation_id || this.selected.execution_id) : "";
-    const selHtml = this.selected
-      ? `<div class="ow-detail" style="margin-top:16px;padding:16px;border:1px solid rgba(139,92,246,0.35);border-radius:10px;">
-          <h4>${selId} (${this.selected.status})</h4>
-          <p>Recommender: <strong>${this.selected.recommender_id || "unknown"}</strong> | Template: ${this.selected.template_id || ""} | Note: RECOMMENDATION != ACTION</p>
-          <button data-action="approve">Approve (Four-Eyes)</button>
-          <button data-action="reject">Reject (Four-Eyes)</button>
-          <h5>Supporting Evidence</h5>
-          <pre>${typeof this.selected.snapshot_json === "string" ? this.selected.snapshot_json : JSON.stringify(this.selected.snapshot_json || this.selected.events || [], null, 2)}</pre>
-          <h5>Human Decision History</h5>
-          <pre>${JSON.stringify(this.selected.decisions || [], null, 2)}</pre>
-        </div>`
-      : "";
-    this.root.innerHTML = `${diagHtml}${errHtml}<ul class="ow-list">${listHtml}</ul>${selHtml}`;
+    this._ensureStyles();
+    const hadModal = Boolean(this.root.querySelector(".ow-modal"));
+    let main;
+    if (this.sessionState === "authenticated") {
+      main = `<div class="ow-grid ${this.selectedId ? "ow-has-selection" : ""}">${this._renderQueue()}${this._renderDetail()}</div>`;
+    } else if (this.sessionState === "unknown") {
+      main = `<div class="ow-panel"><div class="ow-state" role="status" data-testid="ow-session-loading">Verifying your session…</div></div>`;
+    } else {
+      const flash = this.flash ? `<div class="ow-banner ow-banner-${this.flash.type}" role="alert" data-testid="ow-flash">${this.flash.html}</div>` : "";
+      main = `${flash}${this._renderSignIn()}`;
+    }
+    this.root.innerHTML = `<div class="ow-shell" data-testid="ow-shell">${this._renderHeader()}${this._renderDiagnostics()}${this._renderGuardrails()}${main}${this._renderModal()}</div>`;
+    if (this.pendingDecision && !hadModal) {
+      const btn = this.root.querySelector('[data-ow="confirm"]');
+      if (btn) btn.focus();
+    }
   }
 }
 
 if (typeof document !== "undefined") {
   const el = document.getElementById("operator-workbench-root");
-  if (el) {
-    const wb = new EAIOSOperatorWorkbench(el);
-    wb.render();
+  if (el && !el.dataset.owMounted) {
+    el.dataset.owMounted = "1";
   }
 }
