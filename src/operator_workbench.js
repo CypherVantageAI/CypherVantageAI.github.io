@@ -23,6 +23,7 @@ const STATUS_BADGE = { PENDING_APPROVAL: "badge-warning", APPROVED: "badge-succe
 const QUEUE_LIMIT = 100;
 const STALE_AFTER_MS = 120000;
 const PROD_ORIGIN = "https://cyphervantageai.duckdns.org";
+const STAGING_ORIGIN = "https://cyphervantageai-staging.duckdns.org";
 
 function esc(value) {
   return String(value ?? "")
