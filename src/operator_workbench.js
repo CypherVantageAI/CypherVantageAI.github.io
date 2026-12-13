@@ -856,8 +856,40 @@ export class EAIOSOperatorWorkbench {
       { id: "agent:legacy-fin-06", owner: "Finance Risk", tenant: "CypherVantage", type: "Financial Exposure", protocol: "Java REST", trust: "Revoked", state: "SUSPENDED", availability: "UNAVAILABLE" },
       { id: "agent:retired-v1", owner: "Platform Eng", tenant: "CypherVantage", type: "Legacy Adapter", protocol: "REST", trust: "Decommissioned", state: "DECOMMISSIONED", availability: "UNAVAILABLE" },
     ];
-    const badgeFor = (s) => (s === "ACTIVE" || s === "APPROVED" ? "badge-success" : s === "PENDING" || s === "REQUESTED" ? "badge-warning" : "badge-danger");
+    const badgeFor = (s) => (s === "ACTIVE" || s === "APPROVED" ? "badge-success" : s === "PENDING" || s === "PENDING_APPROVAL" || s === "REQUESTED" || s === "REGISTERED" ? "badge-warning" : "badge-danger");
+    const agState = this._f151Agents || {
+      loading: false,
+      error: null,
+      agents: [],
+      submitting: false,
+      lastMessage: null,
+    };
+    const liveAgentsPanel = `
+      <div class="ow-panel" style="margin-bottom:14px;" data-testid="ow-f151-agents-live-panel">
+        <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:8px;margin-bottom:10px;">
+          <div>
+            <span class="ow-tag ow-tag-policy">Live PostgreSQL API</span>
+            <strong>Enterprise Agent Registry &amp; Governed Lifecycle</strong>
+          </div>
+          <button type="button" class="ow-btn ow-btn-secondary" data-action="f151-agents-refresh" data-testid="ow-f151-agents-refresh">Refresh Agents</button>
+        </div>
+        ${agState.loading ? `<div class="ow-muted" data-testid="ow-f151-agents-loading">Loading registered agents...</div>` : ""}
+        ${agState.error ? `<div class="ow-banner ow-banner-danger" role="alert" data-testid="ow-f151-agents-error">${esc(agState.error)}</div>` : ""}
+        ${agState.lastMessage ? `<div class="ow-banner ow-banner-info" role="status" data-testid="ow-f151-agents-msg">${esc(agState.lastMessage)}</div>` : ""}
+        ${agState.agents.length === 0
+          ? `<div class="ow-muted" data-testid="ow-f151-agents-empty">No persisted agents in this tenant.</div>`
+          : `<div class="ow-table-wrap"><table class="ow-table" data-testid="ow-f151-agents-table"><thead><tr>
+              <th scope="col">Agent ID</th><th scope="col">Name / Protocol</th><th scope="col">State</th><th scope="col">Invocation Eligible</th><th scope="col">Creator / Version</th>
+            </tr></thead><tbody>${agState.agents.map((a) => `<tr>
+              <td><code class="ow-code">${esc(a.agent_id)}</code></td>
+              <td><strong>${esc(a.agent_name)}</strong><br><span class="ow-muted">${esc(a.protocol)}</span></td>
+              <td><span class="badge ${badgeFor(a.state)}">${esc(a.state)}</span></td>
+              <td><code class="ow-code">${a.invocation_eligible ? "true" : "false"}</code></td>
+              <td>${esc(a.created_by)} · v${esc(String(a.version_seq ?? 1))}</td>
+            </tr>`).join("")}</tbody></table></div>`}
+      </div>`;
     return `<section class="ow-panel" aria-label="Agent Onboarding and Offboarding" data-testid="ow-ws-agents-panel">
+      ${liveAgentsPanel}
       <div class="ow-banner ow-banner-info" role="status" data-testid="ow-agents-synthetic-banner">
         <span class="ow-tag ow-tag-policy">Synthetic Demonstration Data</span>
         <strong>Non-Executable Controls:</strong> Inventory entries are illustrative. Listing an agent does not imply live connectivity or dispatch.
