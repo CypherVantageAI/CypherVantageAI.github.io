@@ -614,7 +614,8 @@ export class EAIOSOperatorWorkbench {
   }
 
   _renderSignIn() {
-    const loginHref = `${this.baseUrl}/api/v1/auth/login`;
+    const returnTo = encodeURIComponent(`${window.location.origin}${window.location.pathname}#operator-workbench`);
+    const loginHref = `${this.baseUrl}/api/v1/auth/login?return_to=${returnTo}`;
     const isNetErr = this.sessionState === "error";
     const banner = isNetErr
       ? `<div class="ow-banner ow-banner-info" role="status"><strong>Operator Workbench Sign-In.</strong> Sign in with your individual enterprise Keycloak account to access the Four-Eyes Approval Queue.</div>`
@@ -875,6 +876,54 @@ export class EAIOSOperatorWorkbench {
   }
 
   _renderOrchestrationMonitor() {
+    const wfState = this._f150 || {
+      loading: false,
+      error: null,
+      templates: [],
+      runs: [],
+      selectedTemplate: null,
+      selectedRun: null,
+      submitting: false,
+      lastSubmitResult: null,
+    };
+    const liveSection = `
+      <div class="ow-panel" style="margin-bottom:14px;" data-testid="ow-f150-live-panel">
+        <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:8px;margin-bottom:10px;">
+          <div>
+            <span class="ow-tag ow-tag-policy">Live PostgreSQL API</span>
+            <strong>Reusable Workflow Catalogue &amp; Governed Runs</strong>
+          </div>
+          <button type="button" class="ow-btn ow-btn-secondary" data-action="f150-refresh" data-testid="ow-f150-refresh">Refresh Live Workflows</button>
+        </div>
+        ${wfState.loading ? `<div class="ow-muted" data-testid="ow-f150-loading">Loading workflow templates and runs...</div>` : ""}
+        ${wfState.error ? `<div class="ow-banner ow-banner-danger" role="alert" data-testid="ow-f150-error">${esc(wfState.error)}</div>` : ""}
+        ${wfState.lastSubmitResult ? `<div class="ow-banner ow-banner-info" role="status" data-testid="ow-f150-submit-result">Run <code class="ow-code">${esc(wfState.lastSubmitResult.run_id)}</code> created in state <strong>${esc(wfState.lastSubmitResult.state)}</strong></div>` : ""}
+        <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(280px,1fr));gap:12px;">
+          <div>
+            <h4 style="margin:0 0 8px 0;">Workflow Templates (${wfState.templates.length})</h4>
+            ${wfState.templates.length === 0 ? `<div class="ow-muted" data-testid="ow-f150-templates-empty">No live templates loaded.</div>` : wfState.templates.map((t) => `
+              <div style="border:1px solid var(--border-subtle,var(--border-color));border-radius:8px;padding:10px;margin-bottom:8px;" data-testid="ow-f150-template-item">
+                <div><strong>${esc(t.template_name)}</strong> <code class="ow-code">${esc(t.template_id)}@${esc(t.template_version)}</code></div>
+                <div class="ow-muted" style="font-size:.78rem;">Status: ${esc(t.status)} · Scope: ${esc(t.tenant_id)} · Tasks: ${(t.tasks || []).length}</div>
+                <div style="margin-top:6px;display:flex;gap:6px;flex-wrap:wrap;">
+                  <button type="button" class="ow-btn ow-btn-secondary" data-action="f150-select-template" data-template-id="${esc(t.template_id)}" data-template-version="${esc(t.template_version)}">Inspect</button>
+                  ${t.status === "PUBLISHED" ? `<button type="button" class="ow-btn ow-btn-primary" ${wfState.submitting ? "disabled" : ""} data-action="f150-start-run" data-template-id="${esc(t.template_id)}" data-template-version="${esc(t.template_version)}">Start Run</button>` : ""}
+                </div>
+              </div>
+            `).join("")}
+          </div>
+          <div>
+            <h4 style="margin:0 0 8px 0;">Persisted Workflow Runs (${wfState.runs.length})</h4>
+            ${wfState.runs.length === 0 ? `<div class="ow-muted" data-testid="ow-f150-runs-empty">No persisted runs yet.</div>` : wfState.runs.map((r) => `
+              <div style="border:1px solid var(--border-subtle,var(--border-color));border-radius:8px;padding:10px;margin-bottom:8px;" data-testid="ow-f150-run-item">
+                <div><code class="ow-code">${esc(r.run_id)}</code> · <strong>${esc(r.state)}</strong></div>
+                <div class="ow-muted" style="font-size:.78rem;">${esc(r.template_id)}@${esc(r.template_version)} · Corr: ${esc(r.correlation_id)}</div>
+                <div class="ow-muted" style="font-size:.75rem;">Tasks: ${(r.task_records || []).length} · Action Executed: ${r.action_executed ? "true" : "false"}</div>
+              </div>
+            `).join("")}
+          </div>
+        </div>
+      </div>`;
     const runs = [
       {
         runId: "run-oro-demo-001",
@@ -903,6 +952,7 @@ export class EAIOSOperatorWorkbench {
     ];
     const stepBadge = (s) => (s === "COMPLETED" ? "badge-success" : s === "WAITING" ? "badge-warning" : "badge-danger");
     return `<section class="ow-panel" aria-label="Multi-Agent Orchestration and Run Monitor" data-testid="ow-ws-orchestration-panel">
+      ${liveSection}
       <div class="ow-banner ow-banner-info" role="status" data-testid="ow-orch-synthetic-banner">
         <span class="ow-tag ow-tag-policy">Illustrative Synthetic Data</span>
         <strong>No Live Execution:</strong> <code>EAIOS_EXTERNAL_DISPATCH=0</code> — runs are illustrative only; no live agent dispatch or autonomous action occurs.
