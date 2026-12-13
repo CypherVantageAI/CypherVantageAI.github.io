@@ -60,11 +60,20 @@ function parseSnapshot(raw) {
   }
 }
 
-function resolveBaseUrl() {
+const ALLOWED_API_ORIGINS = new Set([PROD_ORIGIN, STAGING_ORIGIN, ""]);
+
+function resolveBaseUrl(options = {}) {
+  const explicit = options.apiBase ?? (typeof window !== "undefined" ? window.__EAIOS_API_BASE__ : undefined);
+  if (explicit !== undefined) {
+    if (!ALLOWED_API_ORIGINS.has(explicit)) {
+      throw new Error(`Unsupported API origin: ${String(explicit)}`);
+    }
+    return explicit;
+  }
   if (typeof window === "undefined") return PROD_ORIGIN;
   const host = window.location.hostname;
   if (host === "localhost" || host === "127.0.0.1") return "http://localhost:8000";
-  if (host === "cyphervantageai.duckdns.org") return ""; // same-origin BFF
+  if (host === "cyphervantageai.duckdns.org" || host === "cyphervantageai-staging.duckdns.org") return ""; // same-origin BFF
   return PROD_ORIGIN;
 }
 
