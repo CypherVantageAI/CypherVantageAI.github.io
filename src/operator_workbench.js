@@ -1647,8 +1647,29 @@ export class EAIOSOperatorWorkbench {
     });
   }
 
+  _renderGovernanceJourneyBar(activeStage) {
+    const ctx = this.governanceContext || {};
+    const stages = [
+      { id: "governance_intel", label: "1. Governance Intelligence", ws: "governance_intel" },
+      { id: "decision_intel", label: "2. Decision Intelligence", ws: "governance_intel" },
+      { id: "remediation_plan", label: "3. Remediation Planning", ws: "remediation_plan" },
+      { id: "remediation_track", label: "4. Remediation Tracking", ws: "remediation_plan" },
+    ];
+    const ctxParts = [];
+    if (ctx.assessmentId) ctxParts.push(`Assessment: <code>${esc(ctx.assessmentId)}</code>`);
+    if (ctx.planId) ctxParts.push(`Plan: <code>${esc(ctx.planId)}</code>`);
+    if (ctx.trackingId) ctxParts.push(`Tracking: <code>${esc(ctx.trackingId)}</code>`);
+    return `<nav class="ow-journey-bar" aria-label="Enterprise Governance Journey" data-testid="ow-governance-journey-bar" style="display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-bottom:12px;padding:8px 12px;border:1px solid rgba(148,163,184,0.25);border-radius:8px;">
+      ${stages.map((s) => `<button type="button" class="ow-btn ow-journey-step${activeStage === s.id ? " ow-btn-primary" : ""}" data-journey-ws="${s.ws}" data-journey-stage="${s.id}" data-testid="ow-journey-step-${s.id}" aria-current="${activeStage === s.id ? "step" : "false"}">${esc(s.label)}</button>`).join("")}
+      ${ctxParts.length ? `<span class="ow-muted" data-testid="ow-journey-context" style="margin-left:auto;font-size:0.85em;">${ctxParts.join(" · ")}</span>` : ""}
+    </nav>`;
+  }
+
   _renderGovernanceIntelligence() {
     const d = this.govIntelData || null;
+    if (d && d.assessment_id) {
+      this.governanceContext = { ...(this.governanceContext || {}), assessmentId: d.assessment_id };
+    }
     const dims = d && d.dimensions ? Object.entries(d.dimensions) : [];
     const findings = d && Array.isArray(d.findings) ? d.findings : [];
     const attention = d && Array.isArray(d.attention_items) ? d.attention_items : [];
@@ -1927,6 +1948,7 @@ export class EAIOSOperatorWorkbench {
          ${this._renderRemediationPlanDetail()}
          ${this._renderRemediationTracking()}`;
     return `<section class="ow-panel" aria-label="Enterprise Governance Remediation Planning" data-testid="ow-ws-remediation-plan-panel">
+      ${this._renderGovernanceJourneyBar("remediation_plan")}
       <div class="ow-panel-header">
         <h2>Enterprise Governance Remediation Planning</h2>
         ${btn}
@@ -1951,14 +1973,16 @@ export class EAIOSOperatorWorkbench {
 
   _renderRemediationTracking() {
     const items = Array.isArray(this.remediationTrackingItems) ? this.remediationTrackingItems : null;
+    const selectedPlanId = (this.remediationPlanDetail && this.remediationPlanDetail.plan_id) || (this.governanceContext && this.governanceContext.planId) || null;
+    const filtered = items && selectedPlanId ? items.filter((t) => t.plan_id === selectedPlanId) : items;
     const btn = `<button type="button" class="ow-btn" id="ow-remediation-track-load" data-testid="ow-remediation-track-load">Load Tracking</button>`;
     if (!items) {
       return `<div class="ow-subsection" data-testid="ow-remediation-track-empty"><h3>Remediation Progress Tracking</h3>${btn}</div>`;
     }
     return `<div class="ow-subsection" data-testid="ow-remediation-track-panel">
-      <h3>Remediation Progress Tracking (${items.length})</h3>${btn}
+      <h3>Remediation Progress Tracking (${filtered.length}${selectedPlanId ? ` for ${esc(selectedPlanId)}` : ""})</h3>${btn}
       <ul class="ow-list" data-testid="ow-remediation-track-list">
-        ${items.length ? items.map((t) => `<li><strong>${esc(t.tracking_id)}</strong> — Plan: <code>${esc(t.plan_id)}</code> | Status: <span class="ow-badge">${esc(t.status)}</span> | Owner: ${esc(t.owner_id)}</li>`).join("") : "<li>No tracking records yet.</li>"}
+        ${filtered.length ? filtered.map((t) => `<li><strong>${esc(t.tracking_id)}</strong> — Plan: <code>${esc(t.plan_id)}</code> | Status: <span class="ow-badge">${esc(t.status)}</span> | Owner: ${esc(t.owner_id)}</li>`).join("") : "<li>No tracking records yet.</li>"}
       </ul>
     </div>`;
   }
