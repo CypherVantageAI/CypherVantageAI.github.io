@@ -513,6 +513,15 @@ export class EAIOSOperatorWorkbench {
     if (!this.root || this._eventsBound) return;
     this._eventsBound = true;
     this.root.addEventListener("click", (e) => {
+      const jBtn = e.target.closest(".ow-journey-step");
+      if (jBtn && this.root.contains(jBtn)) {
+        const ws = jBtn.getAttribute("data-journey-ws");
+        const stage = jBtn.getAttribute("data-journey-stage");
+        if (ws) this.workspace = ws;
+        if (stage) this.activeJourneyStage = stage;
+        this.render();
+        return;
+      }
       const t = e.target.closest("[data-ow]");
       if (!t || !this.root.contains(t)) return;
       const action = t.dataset.ow;
@@ -2032,15 +2041,6 @@ export class EAIOSOperatorWorkbench {
         this.render();
       });
     }
-    this.root.querySelectorAll(".ow-journey-step").forEach((el) => {
-      el.addEventListener("click", () => {
-        const ws = el.getAttribute("data-journey-ws");
-        const stage = el.getAttribute("data-journey-stage");
-        if (ws) this.activeWorkspace = ws;
-        if (stage) this.activeJourneyStage = stage;
-        this.render();
-      });
-    });
   }
 }
 
