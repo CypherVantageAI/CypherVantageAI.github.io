@@ -2174,7 +2174,7 @@ Third-Party Risk Assurance, Cypher Vantage Team
         </div>
       </div>
       <video id="eaios-demo-video" controls preload="metadata" playsinline style="width: 100%; max-height: 70vh; border-radius: 10px; background: #000000; display: block;">
-        <source id="eaios-demo-source" src="assets/demo/eaios-control-plane-demo.webm" type="video/webm">
+        <source id="eaios-demo-source" src="assets/media/eaios-demo-v2.mp4" type="video/mp4">
         <track id="eaios-demo-track" kind="captions" src="assets/media/eaios-demo-v2.vtt" srclang="en" label="English" default>
         Your browser does not support HTML5 video playback.
       </video>
@@ -2203,13 +2203,12 @@ Third-Party Risk Assurance, Cypher Vantage Team
       }
       window.selectEaiosDemoVersion = function (ver) {
         var isV1 = ver === 'v1';
-        var mp4 = isV1 ? 'assets/media/eaios-demo.mp4' : 'assets/demo/eaios-control-plane-demo.webm';
-        var mime = isV1 ? 'video/mp4' : 'video/webm';
+        var mp4 = isV1 ? 'assets/media/eaios-demo.mp4' : 'assets/media/eaios-demo-v2.mp4';
         var vtt = isV1 ? 'assets/media/eaios-demo.vtt' : 'assets/media/eaios-demo-v2.vtt';
         var txt = isV1 ? 'assets/media/eaios-demo-transcript.txt' : 'assets/media/eaios-demo-v2-transcript.txt';
         if (video && !video.paused) video.pause();
         if (errEl) errEl.hidden = true;
-        if (srcEl) { srcEl.src = mp4; srcEl.type = mime; }
+        if (srcEl) srcEl.src = mp4;
         if (trackEl) trackEl.src = vtt;
         if (trLink) trLink.href = txt;
         if (trErr) trErr.href = txt;

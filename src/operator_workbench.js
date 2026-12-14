@@ -841,6 +841,8 @@ export class EAIOSOperatorWorkbench {
       { id: "designer", label: "Workflow Designer", tag: "Authoring" },
       { id: "observability", label: "Agent Observability", tag: "Read-Only" },
       { id: "policy", label: "Policy Intelligence", tag: "Read-Only" },
+      { id: "policy_gov", label: "Policy Governance", tag: "Four-Eyes" },
+      { id: "trust", label: "Agent Trust", tag: "Assurance" },
       { id: "lifecycle_intel", label: "Lifecycle Intelligence", tag: "Read-Only" },
     ];
     return `<nav class="ow-tabs" role="tablist" aria-label="Operator Workbench workspaces" style="margin-bottom:14px;" data-testid="ow-ws-nav">${ws
@@ -1119,6 +1121,10 @@ export class EAIOSOperatorWorkbench {
       main = this._renderAgentObservability();
     } else if (this.workspace === "policy") {
       main = this._renderPolicyIntelligence();
+    } else if (this.workspace === "policy_gov") {
+      main = this._renderPolicyGovernance();
+    } else if (this.workspace === "trust") {
+      main = this._renderAgentTrust();
     } else if (this.workspace === "lifecycle_intel") {
       main = this._renderLifecycleIntelligence();
     } else if (this.sessionState === "authenticated") {
@@ -1136,6 +1142,8 @@ export class EAIOSOperatorWorkbench {
     }
     this._bindDesignerEvents();
     this._bindObservabilityEvents();
+    this._bindPolicyGovernanceEvents();
+    this._bindAgentTrustEvents();
     this._bindLifecycleIntelligenceEvents();
     this._bindPolicyEvents();
     if (this.pendingDecision && !hadModal) {
@@ -1364,10 +1372,12 @@ export class EAIOSOperatorWorkbench {
         </select>
         <input id="ow-pol-res" data-testid="ow-pol-res" class="ow-input" value="run-1" placeholder="resource_id" style="flex:1;min-width:140px;" />
         <button type="button" class="btn btn-primary" id="ow-pol-sim" data-testid="ow-pol-sim">Simulate Policy</button>
+        <button type="button" class="ow-btn" id="ow-pol-eval" data-testid="ow-pol-eval">Evaluate &amp; Persist</button>
+        <button type="button" class="ow-btn" id="ow-pol-get" data-testid="ow-pol-get">Retrieve Decision</button>
       </div>
       <div id="ow-pol-out" data-testid="ow-pol-out">
         ${res ? `<div class="ow-card" style="padding:10px;border:1px solid var(--ow-border,#2a3548);border-radius:8px;">
-          <div><strong>${esc(res.decision)}</strong> · <code class="ow-code">${esc(res.policy_id)}@${esc(res.policy_version)}</code> · simulated=${esc(String(res.simulated))} · action_executed=${esc(String(res.action_executed))}</div>
+          <div><strong>${esc(res.decision)}</strong> · <code class="ow-code">${esc(res.policy_id)}@${esc(res.policy_version)}</code> · id=<code class="ow-code" data-testid="ow-pol-dec-id">${esc(res.decision_id || "")}</code> · action_executed=${esc(String(res.action_executed))}</div>
           <div style="font-size:0.85rem;margin-top:4px;">${esc(res.explanation)}</div>
           <div style="font-size:0.8rem;margin-top:4px;">Reason Codes: <code class="ow-code">${esc((res.reason_codes || []).join(", "))}</code></div>
         </div>` : `<div class="ow-banner ow-banner-info" role="status">Run a read-only policy simulation to inspect structured explanations.</div>`}
@@ -1377,23 +1387,157 @@ export class EAIOSOperatorWorkbench {
 
   _bindPolicyEvents() {
     if (this.workspace !== "policy") return;
-    const btn = this.root.querySelector("#ow-pol-sim");
-    if (btn) btn.addEventListener("click", async () => {
+    const base = this.baseUrl || resolveBaseUrl();
+    const runEval = async (endpoint) => {
       const pid = (this.root.querySelector("#ow-pol-id") || {}).value || "eaios.hitl.four_eyes";
       const rid = ((this.root.querySelector("#ow-pol-res") || {}).value || "run-1").trim();
-      const base = this.baseUrl || resolveBaseUrl();
-      const r = await fetch(`${base}/api/v1/eaios/policy/simulate`, {
+      const r = await fetch(`${base}/api/v1/eaios/policy/${endpoint}`, {
         method: "POST", credentials: "include",
         headers: { "Content-Type": "application/json", "X-Requested-With": "TPRM-Portal" },
         body: JSON.stringify({
           policy_id: pid, policy_version: "1.0.0",
-          subject_type: "operator", subject_id: "current",
+          subject_type: "agent", subject_id: "current",
           resource_type: "workflow_run", resource_id: rid,
           context: { require_hitl: true },
         }),
       });
       if (r.ok) this.policyResult = await r.json();
       this.render();
+    };
+    const simBtn = this.root.querySelector("#ow-pol-sim");
+    if (simBtn) simBtn.addEventListener("click", () => runEval("simulate"));
+    const evalBtn = this.root.querySelector("#ow-pol-eval");
+    if (evalBtn) evalBtn.addEventListener("click", () => runEval("evaluate"));
+    const getBtn = this.root.querySelector("#ow-pol-get");
+    if (getBtn) getBtn.addEventListener("click", async () => {
+      const decId = this.policyResult && this.policyResult.decision_id;
+      if (!decId) return;
+      const r = await fetch(`${base}/api/v1/eaios/policy/decisions/${encodeURIComponent(decId)}`, {
+        credentials: "include", headers: { "X-Requested-With": "TPRM-Portal" },
+      });
+      if (r.ok) this.policyResult = await r.json();
+      this.render();
+    });
+  }
+
+  _renderPolicyGovernance() {
+    const items = this.policyGovList || [];
+    const rows = items.map((p) => {
+      const st = p.state || p.status || "DRAFT";
+      const isPub = st === "PUBLISHED";
+      return `<div class="ow-card" data-testid="ow-pg-item-${esc(p.policy_id)}" style="padding:10px;border:1px solid #d0d7de;border-radius:8px;margin-bottom:8px;">
+        <div><strong>${esc(p.policy_id)}@${esc(p.version)}</strong> · State: <code>${esc(st)}</code> ${isPub ? "· <em>Immutable</em>" : ""}</div>
+        <div style="display:flex;gap:6px;flex-wrap:wrap;margin-top:6px;">
+          ${st === "DRAFT" ? `<button type="button" class="ow-btn" data-pg-act="validate" data-pg-id="${esc(p.policy_id)}" data-pg-ver="${esc(p.version)}">Validate</button>` : ""}
+          ${st === "VALIDATED" ? `<button type="button" class="ow-btn" data-pg-act="submit" data-pg-id="${esc(p.policy_id)}" data-pg-ver="${esc(p.version)}">Submit</button>` : ""}
+          ${st === "PENDING_APPROVAL" ? `<button type="button" class="ow-btn" data-pg-act="approve" data-pg-id="${esc(p.policy_id)}" data-pg-ver="${esc(p.version)}">Approve (Four-Eyes)</button>` : ""}
+          ${st === "APPROVED" ? `<button type="button" class="ow-btn" data-pg-act="publish" data-pg-id="${esc(p.policy_id)}" data-pg-ver="${esc(p.version)}">Publish</button>` : ""}
+        </div>
+      </div>`;
+    }).join("");
+    return `<section class="ow-panel" aria-label="Policy Governance" data-testid="ow-ws-policy_gov-panel">
+      <div class="ow-panel-head"><h3>Policy Governance</h3><span class="ow-tag">Four-Eyes Lifecycle</span></div>
+      <div style="display:flex;flex-wrap:wrap;gap:8px;margin-bottom:12px;">
+        <input id="ow-pg-pid" data-testid="ow-pg-pid" class="ow-input" value="pol-wb-1" placeholder="policy_id" />
+        <button type="button" class="ow-btn" id="ow-pg-create" data-testid="ow-pg-create">Create Draft</button>
+        <button type="button" class="ow-btn" id="ow-pg-refresh" data-testid="ow-pg-refresh">Refresh Policies</button>
+      </div>
+      ${this.policyGovError ? `<div class="ow-banner ow-banner-error" role="alert">${esc(this.policyGovError)}</div>` : ""}
+      <div data-testid="ow-pg-list">${items.length ? rows : '<p class="ow-muted">No persisted policy versions loaded. Click Refresh Policies or Create Draft.</p>'}</div>
+    </section>`;
+  }
+
+  _bindPolicyGovernanceEvents() {
+    if (this.workspace !== "policy_gov") return;
+    const base = this.baseUrl || resolveBaseUrl();
+    const refresh = async () => {
+      const r = await fetch(`${base}/api/v1/eaios/policy/governance/policies`, { credentials: "include", headers: { "X-Requested-With": "TPRM-Portal" } });
+      if (r.ok) this.policyGovList = await r.json();
+      this.render();
+    };
+    const refBtn = this.root.querySelector("#ow-pg-refresh");
+    if (refBtn) refBtn.addEventListener("click", refresh);
+    const crBtn = this.root.querySelector("#ow-pg-create");
+    if (crBtn) crBtn.addEventListener("click", async () => {
+      const pid = ((this.root.querySelector("#ow-pg-pid") || {}).value || "pol-wb-1").trim();
+      const r = await fetch(`${base}/api/v1/eaios/policy/governance/drafts`, {
+        method: "POST", credentials: "include",
+        headers: { "Content-Type": "application/json", "X-Requested-With": "TPRM-Portal" },
+        body: JSON.stringify({ policy_id: pid, version: "1.0.0", name: pid, rules: { allow: false } }),
+      });
+      this.policyGovError = r.ok ? null : `Draft failed (HTTP ${r.status})`;
+      await refresh();
+    });
+    this.root.querySelectorAll("[data-pg-act]").forEach((b) => {
+      b.addEventListener("click", async () => {
+        const act = b.getAttribute("data-pg-act");
+        const pid = b.getAttribute("data-pg-id");
+        const ver = b.getAttribute("data-pg-ver");
+        const r = await fetch(`${base}/api/v1/eaios/policy/governance/${encodeURIComponent(pid)}/${encodeURIComponent(ver)}/${act}`, {
+          method: "POST", credentials: "include",
+          headers: { "Content-Type": "application/json", "X-Requested-With": "TPRM-Portal" },
+          body: "{}",
+        });
+        this.policyGovError = r.ok ? null : `Transition ${act} denied (HTTP ${r.status})`;
+        await refresh();
+      });
+    });
+  }
+
+  _renderAgentTrust() {
+    const items = this.trustProfilesList || [];
+    const rows = items.map((p) => `<div class="ow-card" data-testid="ow-tr-item-${esc(p.agent_id)}" style="padding:10px;border:1px solid #d0d7de;border-radius:8px;margin-bottom:8px;">
+      <div><strong>${esc(p.agent_id)}@${esc(p.agent_version)}</strong> · Cert: <code>${esc(p.certification_status || "DRAFT")}</code> · execution_authorised=false</div>
+      <div style="display:flex;gap:6px;flex-wrap:wrap;margin-top:6px;">
+        ${p.certification_status === "DRAFT" ? `<button type="button" class="ow-btn" data-tr-act="assess" data-tr-id="${esc(p.agent_id)}">Assess</button>` : ""}
+        ${p.certification_status === "ASSESSED" ? `<button type="button" class="ow-btn" data-tr-act="submit" data-tr-id="${esc(p.agent_id)}">Submit</button>` : ""}
+      </div>
+    </div>`).join("");
+    return `<section class="ow-panel" aria-label="Agent Trust Governance" data-testid="ow-ws-trust-panel">
+      <div class="ow-panel-head"><h3>Agent Trust Governance</h3><span class="ow-tag">8-Dimension Assurance</span></div>
+      <div style="display:flex;flex-wrap:wrap;gap:8px;margin-bottom:12px;">
+        <input id="ow-tr-aid" data-testid="ow-tr-aid" class="ow-input" value="ag-wb-1" placeholder="agent_id" />
+        <button type="button" class="ow-btn" id="ow-tr-create" data-testid="ow-tr-create">Create Profile</button>
+        <button type="button" class="ow-btn" id="ow-tr-refresh" data-testid="ow-tr-refresh">Refresh Profiles</button>
+      </div>
+      ${this.trustError ? `<div class="ow-banner ow-banner-error" role="alert">${esc(this.trustError)}</div>` : ""}
+      <div data-testid="ow-tr-list">${items.length ? rows : '<p class="ow-muted">No trust profiles loaded. Click Refresh Profiles or Create Profile.</p>'}</div>
+    </section>`;
+  }
+
+  _bindAgentTrustEvents() {
+    if (this.workspace !== "trust") return;
+    const base = this.baseUrl || resolveBaseUrl();
+    const refresh = async () => {
+      const r = await fetch(`${base}/api/v1/eaios/agents/trust/profiles`, { credentials: "include", headers: { "X-Requested-With": "TPRM-Portal" } });
+      if (r.ok) this.trustProfilesList = await r.json();
+      this.render();
+    };
+    const refBtn = this.root.querySelector("#ow-tr-refresh");
+    if (refBtn) refBtn.addEventListener("click", refresh);
+    const crBtn = this.root.querySelector("#ow-tr-create");
+    if (crBtn) crBtn.addEventListener("click", async () => {
+      const aid = ((this.root.querySelector("#ow-tr-aid") || {}).value || "ag-wb-1").trim();
+      const r = await fetch(`${base}/api/v1/eaios/agents/trust/profiles`, {
+        method: "POST", credentials: "include",
+        headers: { "Content-Type": "application/json", "X-Requested-With": "TPRM-Portal" },
+        body: JSON.stringify({ agent_id: aid, agent_version: "1.0.0", workload_id: `${aid}-wl` }),
+      });
+      this.trustError = r.ok ? null : `Create profile failed (HTTP ${r.status})`;
+      await refresh();
+    });
+    this.root.querySelectorAll("[data-tr-act]").forEach((b) => {
+      b.addEventListener("click", async () => {
+        const act = b.getAttribute("data-tr-act");
+        const aid = b.getAttribute("data-tr-id");
+        const r = await fetch(`${base}/api/v1/eaios/agents/trust/${encodeURIComponent(aid)}/${act}`, {
+          method: "POST", credentials: "include",
+          headers: { "Content-Type": "application/json", "X-Requested-With": "TPRM-Portal" },
+          body: "{}",
+        });
+        this.trustError = r.ok ? null : `Action ${act} denied (HTTP ${r.status})`;
+        await refresh();
+      });
     });
   }
 
