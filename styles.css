@@ -2403,8 +2403,18 @@ textarea:focus-visible {
     background-color: var(--bg-secondary);
   }
 
-  .app-sidebar.active {
+  .app-sidebar.active,
+  .app-sidebar.collapsed.active {
     transform: translateX(0);
+    width: 272px;
+  }
+
+  .app-sidebar.collapsed.active .nav-item span,
+  .app-sidebar.collapsed.active .nav-sub-item span,
+  .app-sidebar.collapsed.active .badge,
+  .app-sidebar.collapsed.active .nav-section {
+    display: inline-flex;
+    opacity: 1;
   }
 
   /* Make sure main content takes full screen when sidebar is fixed */
