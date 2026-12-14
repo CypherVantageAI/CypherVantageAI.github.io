@@ -311,7 +311,8 @@
       <nav class="sidebar-nav">
         <!-- Risk Manager Navigation -->
         <ul id="nav-group-manager" class="nav-list">
-          <!-- 1. Executive Dashboard (MAIN) -->
+          <li class="nav-section-header" role="presentation" style="padding: 10px 16px 4px; font-size: 0.7rem; font-weight: 700; text-transform: uppercase; letter-spacing: 0.08em; color: var(--text-muted, #94a3b8);">Overview</li>
+          <!-- 1. Executive Dashboard -->
           <li>
             <a href="#" id="nav-manager-dashboard" class="nav-item nav-item-main active" onclick="switchTab('manager-dashboard')">
               <svg class="nav-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
@@ -334,22 +335,43 @@
             </a>
           </li>
 
-          <!-- ORO Agentic Orchestration (PROMOTED SHOWCASE) -->
+          <!-- Group 02: EAIOS Platform -->
+          <li class="nav-section-header" role="presentation" style="padding: 14px 16px 4px; font-size: 0.7rem; font-weight: 700; text-transform: uppercase; letter-spacing: 0.08em; color: var(--text-muted, #94a3b8);">EAIOS Platform</li>
+          <!-- Agentic Orchestration -->
           <li>
-            <a href="#manager-oro" id="nav-manager-oro" class="nav-item nav-item-sub" onclick="switchTab('manager-oro')" style="border-left: 2px solid #38bdf8;">
+            <a href="#manager-oro" id="nav-manager-oro" class="nav-item nav-item-main" onclick="switchTab('manager-oro')" style="border-left: 2px solid #38bdf8;">
               <svg class="nav-icon" viewBox="0 0 24 24" fill="none" stroke="#38bdf8" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
                 <circle cx="12" cy="12" r="3"></circle>
                 <path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1 0 2.83 2 2 0 0 1-2.83 0l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-2 2 2 2 0 0 1-2-2v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83 0 2 2 0 0 1 0-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1-2-2 2 2 0 0 1 2-2h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 0-2.83 2 2 0 0 1 2.83 0l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 2-2 2 2 0 0 1 2 2v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 0 2 2 0 0 1 0 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 2 2 2 2 0 0 1-2 2h-.09a1.65 1.65 0 0 0-1.51 1z"></path>
               </svg>
-              <span style="font-weight:700; color:#38bdf8 !important;">⚡ ORO Agentic Orchestration</span>
+              <span style="font-weight:700; color:#38bdf8 !important;">Agentic Orchestration</span>
               <span class="badge badge-accent" style="margin-left: auto; background: rgba(56, 189, 248, 0.2); color: #38bdf8; border: 1px solid rgba(56, 189, 248, 0.4);">LIVE</span>
             </a>
           </li>
           <li>
-            <a href="#operator-workbench" id="nav-operator-workbench" class="nav-item nav-item-sub" onclick="switchTab('operator-workbench')" style="border-left: 2px solid #8b5cf6; padding-left: 28px; font-size: 0.92em;">
-              <span style="font-weight:700; color:#c4b5fd !important;">↳ Operator Workbench</span>
+            <a href="#operator-workbench" id="nav-operator-workbench" class="nav-item nav-item-main" onclick="switchTab('operator-workbench')" style="border-left: 2px solid #8b5cf6;">
+              <svg class="nav-icon" viewBox="0 0 24 24" fill="none" stroke="#c4b5fd" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                <rect x="3" y="3" width="18" height="18" rx="2" ry="2"></rect>
+                <line x1="3" y1="9" x2="21" y2="9"></line>
+                <line x1="9" y1="21" x2="9" y2="9"></line>
+              </svg>
+              <span style="font-weight:700; color:#c4b5fd !important;">Operator Workbench</span>
             </a>
           </li>
+          <li>
+            <a href="#" id="nav-manager-eaios" class="nav-item nav-item-main" onclick="switchTab('manager-eaios')" style="border-left: 2px solid #38bdf8;">
+              <svg class="nav-icon" viewBox="0 0 24 24" fill="none" stroke="#38bdf8" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                <polygon points="12 2 2 7 12 12 22 7 12 2"></polygon>
+                <polyline points="2 17 12 22 22 17"></polyline>
+                <polyline points="2 12 12 17 22 12"></polyline>
+              </svg>
+              <span style="color: #38bdf8; font-weight: 700;">Platform Architecture</span>
+              <span class="badge badge-accent" style="margin-left: auto; background: rgba(56, 189, 248, 0.2); color: #38bdf8; border: 1px solid rgba(56, 189, 248, 0.4);">Engine</span>
+            </a>
+          </li>
+
+          <!-- Group 03: Resilience Management -->
+          <li class="nav-section-header" role="presentation" style="padding: 14px 16px 4px; font-size: 0.7rem; font-weight: 700; text-transform: uppercase; letter-spacing: 0.08em; color: var(--text-muted, #94a3b8);">Resilience Management</li>
           
           <!-- 2. Operational Resilience (MAIN) -->
           <li>
@@ -359,7 +381,7 @@
                 <line x1="2" y1="12" x2="22" y2="12"></line>
                 <path d="M12 2a15.3 15.3 0 014 10 15.3 15.3 0 01-4 10 15.3 15.3 0 01-4-10 15.3 15.3 0 014-10z"></path>
               </svg>
-              <span>Op Resilience</span>
+              <span>Operational Resilience</span>
               <span class="badge badge-accent" style="margin-left: auto;">DORA</span>
             </a>
           </li>
@@ -372,7 +394,7 @@
                 <polyline points="2 17 12 22 22 17"></polyline>
                 <polyline points="2 12 12 17 22 12"></polyline>
               </svg>
-              <span>IBS &amp; CIS SLA Monitor</span>
+              <span>Business Services &amp; SLA Monitoring</span>
               <span id="badge-sla-monitor-count" class="badge badge-danger" style="display: none;">0</span>
             </a>
           </li>
@@ -393,6 +415,8 @@
             </a>
           </li>
 
+          <!-- Group 04: Risk & Third-Party Assurance -->
+          <li class="nav-section-header" role="presentation" style="padding: 14px 16px 4px; font-size: 0.7rem; font-weight: 700; text-transform: uppercase; letter-spacing: 0.08em; color: var(--text-muted, #94a3b8);">Risk &amp; Third-Party Assurance</li>
           <!-- 6. ICT Risk (MAIN) -->
           <li>
             <a href="#" id="nav-manager-risk" class="nav-item nav-item-main" onclick="switchTab('manager-risk')">
@@ -409,7 +433,7 @@
           <li>
             <a href="#" id="nav-manager-ai-risk" class="nav-item nav-item-sub" onclick="switchTab('manager-ai-risk')">
               <svg class="nav-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"></path></svg>
-              <span>AI Audit Suite</span>
+              <span>AI Audit &amp; Assurance</span>
             </a>
           </li>
 
@@ -417,7 +441,7 @@
           <li>
             <a href="#" id="nav-manager-thirdparty" class="nav-item nav-item-main" onclick="switchTab('manager-thirdparty')">
               <svg class="nav-icon" viewBox="0 0 24 24"><path d="M16 11c1.66 0 2.99-1.34 2.99-3S17.66 5 16 5c-1.66 0-3 1.34-3 3s1.34 3 3 3zm-8 0c1.66 0 2.99-1.34 2.99-3S9.66 5 8 5C6.34 5 5 6.34 5 8s1.34 3 3 3zm0 2c-2.33 0-7 1.17-7 3.5V19h14v-2.5c0-2.33-4.67-3.5-7-3.5zm8 0c-.29 0-.62.02-.97.05 1.16.84 1.97 1.97 1.97 3.45V19h6v-2.5c0-2.33-4.67-3.5-7-3.5z" fill="currentColor"/></svg>
-              <span>Nth Party Risk</span>
+              <span>Third-Party &amp; Nth-Party Risk</span>
             </a>
           </li>
 
@@ -429,11 +453,13 @@
             </a>
           </li>
 
+          <!-- Group 05: Operations & Evidence -->
+          <li class="nav-section-header" role="presentation" style="padding: 14px 16px 4px; font-size: 0.7rem; font-weight: 700; text-transform: uppercase; letter-spacing: 0.08em; color: var(--text-muted, #94a3b8);">Operations &amp; Evidence</li>
           <!-- 10. AI Evidence Collector (SUB) -->
           <li>
             <a href="#" id="nav-manager-collector" class="nav-item nav-item-sub" onclick="switchTab('manager-collector')">
               <svg class="nav-icon" viewBox="0 0 24 24"><path d="M12 2C6.48 2 2 6.48 2 12s4.48 10 10 10 10-4.48 10-10S17.52 2 12 2zm-1 17.93c-3.95-.49-7-3.85-7-7.93 0-.62.08-1.21.21-1.79L9 15v1c0 1.1.9 2 2 2v1.93zm6.9-2.54c-.26-.81-1-1.39-1.9-1.39h-1v-3c0-.55-.45-1-1-1H8v-2h2c.55 0 1-.45 1-1V7h2c1.1 0 2-.9 2-2v-.41c2.93 1.19 5 4.06 5 7.41 0 2.08-.8 3.97-2.1 5.39z" fill="none" stroke="currentColor" stroke-width="2"/><circle cx="12" cy="12" r="2" fill="currentColor"/></svg>
-              <span>AI Evidence Collector</span>
+              <span>Evidence Collection</span>
               <span class="badge badge-accent">Live</span>
             </a>
           </li>
@@ -462,23 +488,11 @@
               <svg class="nav-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
                 <path d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z"></path>
               </svg>
-              <span>Reports</span>
+              <span>Reports &amp; Analytics</span>
               <span id="badge-reports-count" class="badge badge-info" style="display: none;">0</span>
             </a>
           </li>
 
-          <!-- 14. EAIOS Architecture (MAIN) -->
-          <li>
-            <a href="#" id="nav-manager-eaios" class="nav-item nav-item-main" onclick="switchTab('manager-eaios')" style="border-left: 3px solid #38bdf8;">
-              <svg class="nav-icon" viewBox="0 0 24 24" fill="none" stroke="#38bdf8" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-                <polygon points="12 2 2 7 12 12 22 7 12 2"></polygon>
-                <polyline points="2 17 12 22 22 17"></polyline>
-                <polyline points="2 12 12 17 22 12"></polyline>
-              </svg>
-              <span style="color: #38bdf8; font-weight: 700;">EAIOS Architecture</span>
-              <span class="badge badge-accent" style="margin-left: auto; background: rgba(56, 189, 248, 0.2); color: #38bdf8; border: 1px solid rgba(56, 189, 248, 0.4);">Engine</span>
-            </a>
-          </li>
         </ul>
         
         <!-- Supplier Navigation -->
