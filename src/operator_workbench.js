@@ -1922,8 +1922,9 @@ export class EAIOSOperatorWorkbench {
            <div><strong>Total Plans:</strong> ${esc(d.total_plans)} | <strong>Read-Only:</strong> ${d.read_only ? "true" : "false"} | <strong>Action Executed:</strong> ${d.action_executed ? "true" : "false"} | <strong>Recommendation Only:</strong> ${d.recommendation_only ? "true" : "false"}</div>
          </div>
          <ul class="ow-list" data-testid="ow-remediation-list">
-           ${(d.plans || []).length ? d.plans.map((p) => `<li><strong>[P${esc(p.priority)} ${esc(p.severity)}] ${esc(p.plan_id)}</strong> (${esc(p.status)}) — ${esc(p.remediation_objective)} | <em>Expected:</em> ${esc(p.expected_outcome)} | <em>Verify:</em> ${esc(p.verification_evidence_required)}</li>`).join("") : "<li>No remediation plans required.</li>"}
-         </ul>`;
+           ${(d.plans || []).length ? d.plans.map((p) => `<li><strong>[P${esc(p.priority)} ${esc(p.severity)}] ${esc(p.plan_id)}</strong> (${esc(p.status)}) — ${esc(p.remediation_objective)} <button type="button" class="ow-btn ow-remediation-inspect" data-plan-id="${esc(p.plan_id)}">Inspect Plan</button></li>`).join("") : "<li>No remediation plans required.</li>"}
+         </ul>
+         ${this._renderRemediationPlanDetail()}`;
     return `<section class="ow-panel" aria-label="Enterprise Governance Remediation Planning" data-testid="ow-ws-remediation-plan-panel">
       <div class="ow-panel-header">
         <h2>Enterprise Governance Remediation Planning</h2>
@@ -1933,16 +1934,43 @@ export class EAIOSOperatorWorkbench {
     </section>`;
   }
 
+  _renderRemediationPlanDetail() {
+    const p = this.remediationPlanDetail || null;
+    if (!p) return "";
+    return `<div class="ow-subsection" data-testid="ow-remediation-detail">
+      <h4>Plan Detail: <code>${esc(p.plan_id)}</code></h4>
+      <div><strong>Status:</strong> ${esc(p.status)} | <strong>Source Pattern:</strong> <code>${esc(p.source_pattern_id)}</code> | <strong>Confidence:</strong> ${esc(p.confidence)} | <strong>Evidence:</strong> ${esc(p.evidence_availability)}</div>
+      <div><strong>Rationale:</strong> ${esc(p.priority_rationale)}</div>
+      <div><strong>Prerequisites:</strong> ${(p.prerequisites || []).length ? esc(p.prerequisites.join("; ")) : "None"}</div>
+      ${p.missing_evidence_notes ? `<div><strong>Missing Evidence:</strong> ${esc(p.missing_evidence_notes)}</div>` : ""}
+      <div><strong>Expected Outcome:</strong> ${esc(p.expected_outcome)}</div>
+      <div><strong>Verification Criteria:</strong> ${esc(p.verification_evidence_required)}</div>
+    </div>`;
+  }
+
   _bindRemediationPlanningEvents() {
     const btn = this.root.querySelector("#ow-remediation-load");
-    if (!btn) return;
-    btn.addEventListener("click", async () => {
-      const res = await fetch(`${this.baseUrl}/api/v1/eaios/governance/remediation-plans`, {
-        credentials: "include",
-        headers: { "X-Requested-With": "TPRM-Portal" },
+    if (btn) {
+      btn.addEventListener("click", async () => {
+        const res = await fetch(`${this.baseUrl}/api/v1/eaios/governance/remediation-plans`, {
+          credentials: "include",
+          headers: { "X-Requested-With": "TPRM-Portal" },
+        });
+        if (res.ok) this.remediationPlanData = await res.json();
+        this.render();
       });
-      if (res.ok) this.remediationPlanData = await res.json();
-      this.render();
+    }
+    this.root.querySelectorAll(".ow-remediation-inspect").forEach((el) => {
+      el.addEventListener("click", async () => {
+        const pid = el.getAttribute("data-plan-id") || "";
+        if (!pid) return;
+        const res = await fetch(`${this.baseUrl}/api/v1/eaios/governance/remediation-plans/${encodeURIComponent(pid)}`, {
+          credentials: "include",
+          headers: { "X-Requested-With": "TPRM-Portal" },
+        });
+        if (res.ok) this.remediationPlanDetail = await res.json();
+        this.render();
+      });
     });
   }
 }
