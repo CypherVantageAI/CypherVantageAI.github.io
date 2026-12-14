@@ -1405,15 +1405,18 @@ export class EAIOSOperatorWorkbench {
         const tr = item.trust || {};
         const dr = item.drift || {};
         const po = item.policy || {};
+        const ob = item.observability || {};
+        const ec = item.evidence_correlation || {};
         const ov = item.overall_intelligence || {};
         const risks = item.risk_indicators || [];
+        const evItems = ec.evidence_items || [];
         return `<article class="ow-card" data-testid="ow-li-agent-${esc(item.agent_id)}" style="border:1px solid #d0d7de;border-radius:8px;padding:12px;margin-bottom:12px;">
           <div style="display:flex;justify-content:space-between;flex-wrap:wrap;gap:8px;">
             <strong>${esc(item.agent_id)}</strong>
             <span>Lifecycle: <code>${esc(lc.status || "EVIDENCE_UNAVAILABLE")}</code> | Cert: <code>${esc(tr.certification_status || "EVIDENCE_UNAVAILABLE")}</code></span>
           </div>
-          <p class="ow-muted">Timeline events: ${esc(String((lc.history || []).length))} (${esc(lc.evidence_status || "EVIDENCE_UNAVAILABLE")}) | Drift: <code>${esc(dr.drift_status || "INSUFFICIENT_EVIDENCE")}</code> | Policy: <code>${esc(po.status || "EVIDENCE_UNAVAILABLE")}</code> (${esc(po.freshness || "EVIDENCE_UNAVAILABLE")})</p>
-          <p class="ow-muted">Evidence complete: ${ov.evidence_complete ? "Yes" : "No"} ${ov.blocking_conditions && ov.blocking_conditions.length ? `| Gaps: ${esc(ov.blocking_conditions.join(", "))}` : ""}</p>
+          <p class="ow-muted">Timeline events: ${esc(String((lc.history || []).length))} (${esc(lc.evidence_status || "EVIDENCE_UNAVAILABLE")}) | Drift: <code>${esc(dr.drift_status || "INSUFFICIENT_EVIDENCE")}</code> | Policy: <code>${esc(po.status || "EVIDENCE_UNAVAILABLE")}</code> (${esc(po.freshness || "UNKNOWN")}) | Observability: <code>${esc(ob.event_stage || ob.status || "NOT_CORRELATED")}</code> (exec_confirmed=${ob.execution_confirmed ? "true" : "false"})</p>
+          <p class="ow-muted">Correlated evidence items: ${esc(String(evItems.length))} ${ec.ambiguity_detected ? "| <strong>AMBIGUITY DETECTED</strong>" : ""} | Evidence complete: ${ov.evidence_complete ? "Yes" : "No"} ${ov.blocking_conditions && ov.blocking_conditions.length ? `| Gaps: ${esc(ov.blocking_conditions.join(", "))}` : ""}</p>
           <div style="display:grid;gap:6px;margin-top:8px;">
             ${risks
               .map(
