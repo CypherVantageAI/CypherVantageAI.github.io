@@ -1693,6 +1693,7 @@ export class EAIOSOperatorWorkbench {
            ${findings.length ? findings.map((f) => `<li>[${esc(f.severity)}] ${esc(f.code)}: ${esc(f.message)}</li>`).join("") : "<li>None</li>"}
          </ul>`;
     return `<section class="ow-panel" aria-label="Enterprise Governance Intelligence" data-testid="ow-ws-gov-intel-panel">
+      ${this._renderGovernanceJourneyBar(this.activeJourneyStage === "decision_intel" ? "decision_intel" : "governance_intel")}
       <div class="ow-panel-header">
         <h2>Enterprise Governance Intelligence</h2>
         <div>
@@ -1948,7 +1949,7 @@ export class EAIOSOperatorWorkbench {
          ${this._renderRemediationPlanDetail()}
          ${this._renderRemediationTracking()}`;
     return `<section class="ow-panel" aria-label="Enterprise Governance Remediation Planning" data-testid="ow-ws-remediation-plan-panel">
-      ${this._renderGovernanceJourneyBar("remediation_plan")}
+      ${this._renderGovernanceJourneyBar(this.activeJourneyStage === "remediation_track" ? "remediation_track" : "remediation_plan")}
       <div class="ow-panel-header">
         <h2>Enterprise Governance Remediation Planning</h2>
         ${btn}
@@ -2007,7 +2008,10 @@ export class EAIOSOperatorWorkbench {
           credentials: "include",
           headers: { "X-Requested-With": "TPRM-Portal" },
         });
-        if (res.ok) this.remediationPlanDetail = await res.json();
+        if (res.ok) {
+          this.remediationPlanDetail = await res.json();
+          this.governanceContext = { ...(this.governanceContext || {}), planId: pid, trackingId: null };
+        }
         this.render();
       });
     });
@@ -2021,10 +2025,22 @@ export class EAIOSOperatorWorkbench {
         if (res.ok) {
           const data = await res.json();
           this.remediationTrackingItems = data.items || [];
+          const activePlanId = (this.remediationPlanDetail && this.remediationPlanDetail.plan_id) || (this.governanceContext && this.governanceContext.planId) || null;
+          const match = activePlanId ? this.remediationTrackingItems.find((t) => t.plan_id === activePlanId) : null;
+          this.governanceContext = { ...(this.governanceContext || {}), trackingId: match ? match.tracking_id : null };
         }
         this.render();
       });
     }
+    this.root.querySelectorAll(".ow-journey-step").forEach((el) => {
+      el.addEventListener("click", () => {
+        const ws = el.getAttribute("data-journey-ws");
+        const stage = el.getAttribute("data-journey-stage");
+        if (ws) this.activeWorkspace = ws;
+        if (stage) this.activeJourneyStage = stage;
+        this.render();
+      });
+    });
   }
 }
 
