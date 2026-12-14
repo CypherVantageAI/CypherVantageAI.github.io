@@ -4204,3 +4204,115 @@ body.light-mode #eaios-corr-modal h3 {
     padding: 1rem;
   }
 }
+
+/* EAIOS-OPERATOR-WORKBENCH-UX-01: Grouped IA & Showcase-Aligned Tokens */
+.ow-breadcrumb {
+  font-size: 0.82rem;
+  color: #64748b;
+  margin-bottom: 10px;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  align-items: center;
+}
+.ow-breadcrumb strong {
+  color: #0f172a;
+}
+.ow-nav-groups {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  margin-bottom: 16px;
+}
+.ow-nav-group {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+.ow-nav-group-label {
+  font-size: 0.72rem;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+  color: #475569;
+}
+.ow-tab:focus-visible {
+  outline: 2px solid #2563eb;
+  outline-offset: 2px;
+}
+
+/* EAIOS-OPERATOR-WORKBENCH-UX-01B: Showcase-Aligned Enterprise Design System */
+:root {
+  --ow-bg: #f8fafc;
+  --ow-surface: #ffffff;
+  --ow-border: #e2e8f0;
+  --ow-text: #0f172a;
+  --ow-muted: #475569;
+  --ow-accent: #2563eb;
+  --ow-accent-hover: #1d4ed8;
+  --ow-success: #15803d;
+  --ow-warning: #b45309;
+  --ow-danger: #b91c1c;
+  --ow-radius: 8px;
+  --ow-shadow: 0 1px 3px rgba(15, 23, 42, 0.08);
+}
+
+.ow-shell {
+  color: var(--ow-text);
+  background: var(--ow-bg);
+  border: 1px solid var(--ow-border);
+  border-radius: var(--ow-radius);
+  padding: 16px;
+}
+.ow-panel {
+  background: var(--ow-surface);
+  border: 1px solid var(--ow-border);
+  border-radius: var(--ow-radius);
+  padding: 16px;
+  box-shadow: var(--ow-shadow);
+}
+.ow-panel-header {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  align-items: center;
+  gap: 12px;
+  margin-bottom: 12px;
+  padding-bottom: 10px;
+  border-bottom: 1px solid var(--ow-border);
+}
+.ow-tab[aria-selected="true"] {
+  background: var(--ow-accent);
+  color: #ffffff;
+  border-color: var(--ow-accent);
+}
+.ow-btn {
+  border-radius: 6px;
+  padding: 6px 12px;
+  font-weight: 600;
+  cursor: pointer;
+}
+.ow-btn-primary {
+  background: var(--ow-accent);
+  color: #ffffff;
+  border: 1px solid var(--ow-accent);
+}
+.ow-btn-primary:hover {
+  background: var(--ow-accent-hover);
+}
+.ow-summary, .ow-subsection {
+  margin-top: 12px;
+  padding: 12px;
+  background: var(--ow-bg);
+  border: 1px solid var(--ow-border);
+  border-radius: 6px;
+}
+@media (max-width: 768px) {
+  .ow-shell, .ow-panel {
+    padding: 12px;
+  }
+  .ow-panel-header {
+    flex-direction: column;
+    align-items: flex-start;
+  }
+}

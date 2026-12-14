@@ -833,27 +833,65 @@ export class EAIOSOperatorWorkbench {
   }
 
   _renderWorkspaceNav() {
-    const ws = [
-      { id: "queue", label: "Four-Eyes Approval Queue", tag: "Live" },
-      { id: "agents", label: "Agent Onboarding / Offboarding", tag: "Demo" },
-      { id: "orchestration", label: "Orchestration / Run Monitor", tag: "Demo" },
-      { id: "governance", label: "Governance / Admin Console", tag: "Read-Only" },
-      { id: "designer", label: "Workflow Designer", tag: "Authoring" },
-      { id: "observability", label: "Agent Observability", tag: "Read-Only" },
-      { id: "policy", label: "Policy Intelligence", tag: "Read-Only" },
-      { id: "policy_gov", label: "Policy Governance", tag: "Four-Eyes" },
-      { id: "trust", label: "Agent Trust", tag: "Assurance" },
-      { id: "lifecycle_intel", label: "Lifecycle Intelligence", tag: "Read-Only" },
-      { id: "gov_intel", label: "Governance Intelligence", tag: "Read-Only" },
-      { id: "agent_gov", label: "Agent Governance", tag: "Read-Only" },
-      { id: "remediation_plan", label: "Remediation Planning", tag: "Read-Only" },
+    const groups = [
+      {
+        group: "Approvals & Resilience",
+        items: [
+          { id: "queue", label: "Four-Eyes Approval Queue", tag: "Live" },
+          { id: "orchestration", label: "Orchestration / Run Monitor", tag: "Demo" },
+        ],
+      },
+      {
+        group: "Agents & Assurance",
+        items: [
+          { id: "agents", label: "Agent Onboarding / Offboarding", tag: "Demo" },
+          { id: "observability", label: "Agent Observability", tag: "Read-Only" },
+          { id: "trust", label: "Agent Trust", tag: "Assurance" },
+          { id: "lifecycle_intel", label: "Lifecycle Intelligence", tag: "Read-Only" },
+          { id: "agent_gov", label: "Agent Governance", tag: "Read-Only" },
+        ],
+      },
+      {
+        group: "Governance & Policy",
+        items: [
+          { id: "policy", label: "Policy Intelligence", tag: "Read-Only" },
+          { id: "policy_gov", label: "Policy Governance", tag: "Four-Eyes" },
+          { id: "gov_intel", label: "Governance Intelligence", tag: "Read-Only" },
+          { id: "remediation_plan", label: "Remediation Planning", tag: "Read-Only" },
+        ],
+      },
+      {
+        group: "Workflows",
+        items: [{ id: "designer", label: "Workflow Designer", tag: "Authoring" }],
+      },
+      {
+        group: "Evidence & Admin",
+        items: [{ id: "governance", label: "Governance / Admin Console", tag: "Read-Only" }],
+      },
     ];
-    return `<nav class="ow-tabs" role="tablist" aria-label="Operator Workbench workspaces" style="margin-bottom:14px;" data-testid="ow-ws-nav">${ws
+    let activeGroup = "Approvals & Resilience";
+    let activeLabel = "Four-Eyes Approval Queue";
+    for (const g of groups) {
+      const hit = g.items.find((w) => w.id === this.workspace);
+      if (hit) {
+        activeGroup = g.group;
+        activeLabel = hit.label;
+        break;
+      }
+    }
+    const breadcrumb = `<div class="ow-breadcrumb" aria-label="Breadcrumb" data-testid="ow-breadcrumb"><span>EAIOS Operator Workbench</span> <span aria-hidden="true">/</span> <span>${esc(activeGroup)}</span> <span aria-hidden="true">/</span> <strong>${esc(activeLabel)}</strong></div>`;
+    const navHtml = groups
       .map(
-        (w) =>
-          `<button type="button" role="tab" class="ow-tab" data-ow="workspace" data-ws="${w.id}" aria-selected="${this.workspace === w.id}" data-testid="ow-ws-${w.id}">${esc(w.label)} <span class="ow-count">${esc(w.tag)}</span></button>`
+        (g) =>
+          `<div class="ow-nav-group"><div class="ow-nav-group-label">${esc(g.group)}</div><div class="ow-tabs" role="tablist" aria-label="${esc(g.group)}">${g.items
+            .map(
+              (w) =>
+                `<button type="button" role="tab" class="ow-tab" data-ow="workspace" data-ws="${w.id}" aria-selected="${this.workspace === w.id}" data-testid="ow-ws-${w.id}">${esc(w.label)} <span class="ow-count">${esc(w.tag)}</span></button>`
+            )
+            .join("")}</div></div>`
       )
-      .join("")}</nav>`;
+      .join("");
+    return `${breadcrumb}<nav class="ow-nav-groups" aria-label="Operator Workbench workspaces" data-testid="ow-ws-nav">${navHtml}</nav>`;
   }
 
   _renderAgentLifecycle() {
