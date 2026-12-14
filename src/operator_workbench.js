@@ -1733,7 +1733,36 @@ export class EAIOSOperatorWorkbench {
       ${body}
       ${this._renderAgentReadiness()}
       ${this._renderAgentPortfolio()}
+      ${this._renderDecisionIntelligence()}
     </section>`;
+  }
+
+  _renderDecisionIntelligence() {
+    const d = this.decisionIntelData || null;
+    const btn = `<button type="button" class="ow-btn" id="ow-agent-di-load" data-testid="ow-agent-di-load">Load Decision Intelligence</button>`;
+    if (!d) {
+      return `<div class="ow-subsection" data-testid="ow-agent-di-empty"><h3>Cross-Agent Decision Intelligence (Recommendation Only)</h3>${btn}</div>`;
+    }
+    const pats = Array.isArray(d.exposure_patterns) ? d.exposure_patterns : [];
+    const deps = Array.isArray(d.dependencies) ? d.dependencies : [];
+    const recs = Array.isArray(d.recommendations) ? d.recommendations : [];
+    return `<div class="ow-subsection" data-testid="ow-agent-di-summary">
+      <h3>Cross-Agent Decision Intelligence (Recommendation Only)</h3>${btn}
+      <div><strong>Patterns:</strong> ${esc(pats.length)} | <strong>Shared Dependencies:</strong> ${esc(deps.length)} | <strong>Recommendations:</strong> ${esc(recs.length)}</div>
+      <div><strong>Read-Only:</strong> ${d.read_only ? "true" : "false"} | <strong>Action Executed:</strong> ${d.action_executed ? "true" : "false"} | <strong>Recommendation Only:</strong> ${d.recommendation_only ? "true" : "false"}</div>
+      <h4>Exposure Patterns (${pats.length})</h4>
+      <ul class="ow-list" data-testid="ow-agent-di-patterns">
+        ${pats.length ? pats.map((p) => `<li><strong>${esc(p.pattern_id)}</strong> (${esc(p.severity)}, Confidence: ${esc(p.confidence)}) — ${esc(p.rationale)}</li>`).join("") : "<li>None</li>"}
+      </ul>
+      <h4>Shared Dependencies (${deps.length})</h4>
+      <ul class="ow-list" data-testid="ow-agent-di-deps">
+        ${deps.length ? deps.map((dp) => `<li><strong>${esc(dp.dependency_type)}</strong>: <code>${esc(dp.target_id)}</code> (${esc(dp.affected_agents.join(", "))})</li>`).join("") : "<li>None</li>"}
+      </ul>
+      <h4>Prioritised Recommendations (${recs.length})</h4>
+      <ul class="ow-list" data-testid="ow-agent-di-recs">
+        ${recs.length ? recs.map((r) => `<li><strong>[P${esc(r.priority)} ${esc(r.severity)}] ${esc(r.recommendation_id)}</strong>: ${esc(r.suggested_next_step)} (Approval: ${r.human_approval_required ? "Yes" : "No"})</li>`).join("") : "<li>None</li>"}
+      </ul>
+    </div>`;
   }
 
   _renderAgentPortfolio() {
@@ -1829,6 +1858,17 @@ export class EAIOSOperatorWorkbench {
         this.render();
       });
     });
+    const dbtn = this.root.querySelector("#ow-agent-di-load");
+    if (dbtn) {
+      dbtn.addEventListener("click", async () => {
+        const res = await fetch(`${this.baseUrl}/api/v1/eaios/governance/decision-intelligence`, {
+          credentials: "include",
+          headers: { "X-Requested-With": "TPRM-Portal" },
+        });
+        if (res.ok) this.decisionIntelData = await res.json();
+        this.render();
+      });
+    }
   }
 }
 
