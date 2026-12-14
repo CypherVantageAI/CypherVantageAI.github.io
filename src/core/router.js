@@ -35,14 +35,19 @@ export function switchTab(tabId) {
 
   const wbEl = document.getElementById('operator-workbench');
   if (wbEl) {
+    const parentPane = wbEl.closest('.content-pane');
+    if (parentPane && parentPane.parentElement) {
+      parentPane.parentElement.appendChild(wbEl);
+    }
     wbEl.style.display = tabId === 'operator-workbench' ? 'block' : 'none';
   }
   if (tabId === 'operator-workbench' && wbEl) {
     const navWb = document.getElementById('nav-operator-workbench');
     if (navWb) navWb.classList.add('active');
+    const mountTarget = document.getElementById('operator-workbench-root') || wbEl;
     import('../operator_workbench.js?v=1.0.0').then(({ EAIOSOperatorWorkbench }) => {
       if (!window.__eaiosWorkbench) {
-        window.__eaiosWorkbench = new EAIOSOperatorWorkbench(wbEl);
+        window.__eaiosWorkbench = new EAIOSOperatorWorkbench(mountTarget);
       }
       window.__eaiosWorkbench.checkSession();
     });
