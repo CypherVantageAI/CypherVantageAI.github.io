@@ -844,6 +844,7 @@ export class EAIOSOperatorWorkbench {
       { id: "policy_gov", label: "Policy Governance", tag: "Four-Eyes" },
       { id: "trust", label: "Agent Trust", tag: "Assurance" },
       { id: "lifecycle_intel", label: "Lifecycle Intelligence", tag: "Read-Only" },
+      { id: "gov_intel", label: "Governance Intelligence", tag: "Read-Only" },
     ];
     return `<nav class="ow-tabs" role="tablist" aria-label="Operator Workbench workspaces" style="margin-bottom:14px;" data-testid="ow-ws-nav">${ws
       .map(
@@ -1127,6 +1128,8 @@ export class EAIOSOperatorWorkbench {
       main = this._renderAgentTrust();
     } else if (this.workspace === "lifecycle_intel") {
       main = this._renderLifecycleIntelligence();
+    } else if (this.workspace === "gov_intel") {
+      main = this._renderGovernanceIntelligence();
     } else if (this.sessionState === "authenticated") {
       main = `<div class="ow-grid ${this.selectedId ? "ow-has-selection" : ""}">${this._renderQueue()}${this._renderDetail()}</div>`;
     } else if (this.sessionState === "unknown") {
@@ -1143,6 +1146,7 @@ export class EAIOSOperatorWorkbench {
     this._bindDesignerEvents();
     this._bindObservabilityEvents();
     this._bindPolicyGovernanceEvents();
+    this._bindGovernanceIntelligenceEvents();
     this._bindAgentTrustEvents();
     this._bindLifecycleIntelligenceEvents();
     this._bindPolicyEvents();
@@ -1593,6 +1597,52 @@ export class EAIOSOperatorWorkbench {
         headers: { "X-Requested-With": "TPRM-Portal" },
       });
       if (r.ok) this.lifecycleIntelData = await r.json();
+      this.render();
+    });
+  }
+
+  _renderGovernanceIntelligence() {
+    const d = this.govIntelData || null;
+    const dims = d && d.dimensions ? Object.entries(d.dimensions) : [];
+    const findings = d && Array.isArray(d.findings) ? d.findings : [];
+    const attention = d && Array.isArray(d.attention_items) ? d.attention_items : [];
+    const body = !d
+      ? `<p class="ow-muted" data-testid="ow-gov-intel-empty">Click "Load Posture" to aggregate tenant-scoped governance intelligence.</p>`
+      : `<div class="ow-summary" data-testid="ow-gov-intel-summary">
+           <div><strong>Assessment ID:</strong> <code>${this._esc(d.assessment_id)}</code></div>
+           <div><strong>Overall Posture:</strong> <span class="ow-badge" data-testid="ow-gov-intel-posture">${this._esc(d.overall_posture)}</span></div>
+           <div><strong>Read-Only:</strong> ${d.read_only ? "true" : "false"} | <strong>Action Executed:</strong> ${d.action_executed ? "true" : "false"}</div>
+         </div>
+         <h3>Dimensions (7)</h3>
+         <ul class="ow-list" data-testid="ow-gov-intel-dimensions">
+           ${dims.map(([k, v]) => `<li><strong>${this._esc(k)}</strong>: <span>${this._esc(v.state)}</span></li>`).join("")}
+         </ul>
+         <h3>Attention Items (${attention.length})</h3>
+         <ul class="ow-list" data-testid="ow-gov-intel-attention">
+           ${attention.length ? attention.map((a) => `<li>[${this._esc(a.category)}] ${this._esc(a.id)} — ${this._esc(a.status)}: ${this._esc(a.reason)}</li>`).join("") : "<li>None</li>"}
+         </ul>
+         <h3>Findings (${findings.length})</h3>
+         <ul class="ow-list" data-testid="ow-gov-intel-findings">
+           ${findings.length ? findings.map((f) => `<li>[${this._esc(f.severity)}] ${this._esc(f.code)}: ${this._esc(f.message)}</li>`).join("") : "<li>None</li>"}
+         </ul>`;
+    return `<section class="ow-panel" aria-label="Enterprise Governance Intelligence" data-testid="ow-ws-gov-intel-panel">
+      <div class="ow-panel-header">
+        <h2>Enterprise Governance Intelligence</h2>
+        <button type="button" class="ow-btn ow-btn-primary" id="ow-gov-intel-load" data-testid="ow-gov-intel-load">Load Posture</button>
+      </div>
+      ${body}
+    </section>`;
+  }
+
+  _bindGovernanceIntelligenceEvents() {
+    const btn = this.root.querySelector("#ow-gov-intel-load");
+    if (!btn) return;
+    btn.addEventListener("click", async () => {
+      const r = await fetch(`${this.baseUrl}/api/v1/eaios/governance/intelligence`, {
+        credentials: "include",
+        headers: { "X-Requested-With": "TPRM-Portal" },
+      });
+      if (r.ok) this.govIntelData = await r.json();
       this.render();
     });
   }
