@@ -1634,8 +1634,25 @@ export class EAIOSOperatorWorkbench {
         </div>
       </div>
       ${body}
+      ${this._renderGovernanceLineage()}
       ${this._renderGovernanceTrends()}
     </section>`;
+  }
+
+  _renderGovernanceLineage() {
+    const l = this.govLineageData || null;
+    if (!this.govIntelData) return "";
+    const btn = `<button type="button" class="ow-btn" id="ow-gov-lineage-load" data-testid="ow-gov-lineage-load">Inspect Lineage</button>`;
+    if (!l) {
+      return `<div class="ow-subsection" data-testid="ow-gov-lineage-empty"><h3>Evidence Lineage</h3>${btn}</div>`;
+    }
+    const dims = Array.isArray(l.dimensions) ? l.dimensions : [];
+    return `<div class="ow-subsection" data-testid="ow-gov-lineage-panel">
+      <h3>Evidence Lineage</h3>${btn}
+      <ul class="ow-list" data-testid="ow-gov-lineage-list">
+        ${dims.map((d) => `<li><details><summary><strong>${esc(d.dimension_id)}</strong> — ${esc(d.status)} (${esc(d.evidence_availability)})</summary><div>${esc(d.explanation)} | Source: ${esc(d.source_type)} | Hash: <code>${esc(d.reference_hash)}</code>${d.unavailable_reason ? ` | Reason: ${esc(d.unavailable_reason)}` : ""}</div></details></li>`).join("")}
+      </ul>
+    </div>`;
   }
 
   _renderGovernanceTrends() {
@@ -1674,6 +1691,17 @@ export class EAIOSOperatorWorkbench {
           headers: { "X-Requested-With": "TPRM-Portal" },
         });
         if (r.ok) this.govTrendsData = await r.json();
+        this.render();
+      });
+    }
+    const lbtn = this.root.querySelector("#ow-gov-lineage-load");
+    if (lbtn && this.govIntelData && this.govIntelData.assessment_id) {
+      lbtn.addEventListener("click", async () => {
+        const r = await fetch(`${this.baseUrl}/api/v1/eaios/governance/intelligence/${encodeURIComponent(this.govIntelData.assessment_id)}/lineage`, {
+          credentials: "include",
+          headers: { "X-Requested-With": "TPRM-Portal" },
+        });
+        if (r.ok) this.govLineageData = await r.json();
         this.render();
       });
     }
