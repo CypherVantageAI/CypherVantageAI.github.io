@@ -1609,21 +1609,21 @@ export class EAIOSOperatorWorkbench {
     const body = !d
       ? `<p class="ow-muted" data-testid="ow-gov-intel-empty">Click "Load Posture" to aggregate tenant-scoped governance intelligence.</p>`
       : `<div class="ow-summary" data-testid="ow-gov-intel-summary">
-           <div><strong>Assessment ID:</strong> <code>${this._esc(d.assessment_id)}</code></div>
-           <div><strong>Overall Posture:</strong> <span class="ow-badge" data-testid="ow-gov-intel-posture">${this._esc(d.overall_posture)}</span></div>
+           <div><strong>Assessment ID:</strong> <code>${esc(d.assessment_id)}</code></div>
+           <div><strong>Overall Posture:</strong> <span class="ow-badge" data-testid="ow-gov-intel-posture">${esc(d.overall_posture)}</span></div>
            <div><strong>Read-Only:</strong> ${d.read_only ? "true" : "false"} | <strong>Action Executed:</strong> ${d.action_executed ? "true" : "false"}</div>
          </div>
          <h3>Dimensions (7)</h3>
          <ul class="ow-list" data-testid="ow-gov-intel-dimensions">
-           ${dims.map(([k, v]) => `<li><strong>${this._esc(k)}</strong>: <span>${this._esc(v.state)}</span></li>`).join("")}
+           ${dims.map(([k, v]) => `<li><strong>${esc(k)}</strong>: <span>${esc(v.state)}</span></li>`).join("")}
          </ul>
          <h3>Attention Items (${attention.length})</h3>
          <ul class="ow-list" data-testid="ow-gov-intel-attention">
-           ${attention.length ? attention.map((a) => `<li>[${this._esc(a.category)}] ${this._esc(a.id)} — ${this._esc(a.status)}: ${this._esc(a.reason)}</li>`).join("") : "<li>None</li>"}
+           ${attention.length ? attention.map((a) => `<li>[${esc(a.category)}] ${esc(a.id)} — ${esc(a.status)}: ${esc(a.reason)}</li>`).join("") : "<li>None</li>"}
          </ul>
          <h3>Findings (${findings.length})</h3>
          <ul class="ow-list" data-testid="ow-gov-intel-findings">
-           ${findings.length ? findings.map((f) => `<li>[${this._esc(f.severity)}] ${this._esc(f.code)}: ${this._esc(f.message)}</li>`).join("") : "<li>None</li>"}
+           ${findings.length ? findings.map((f) => `<li>[${esc(f.severity)}] ${esc(f.code)}: ${esc(f.message)}</li>`).join("") : "<li>None</li>"}
          </ul>`;
     return `<section class="ow-panel" aria-label="Enterprise Governance Intelligence" data-testid="ow-ws-gov-intel-panel">
       <div class="ow-panel-header">
