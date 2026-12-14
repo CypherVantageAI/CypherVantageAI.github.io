@@ -1732,7 +1732,32 @@ export class EAIOSOperatorWorkbench {
       </div>
       ${body}
       ${this._renderAgentReadiness()}
+      ${this._renderAgentPortfolio()}
     </section>`;
+  }
+
+  _renderAgentPortfolio() {
+    const p = this.agentPortfolioData || null;
+    const btn = `<button type="button" class="ow-btn" id="ow-agent-portfolio-load" data-testid="ow-agent-portfolio-load">Load Enterprise Portfolio</button>`;
+    if (!p) {
+      return `<div class="ow-subsection" data-testid="ow-agent-portfolio-empty"><h3>Enterprise Agent Portfolio</h3>${btn}</div>`;
+    }
+    const s = p.summary || {};
+    const q = Array.isArray(p.attention_queue) ? p.attention_queue : [];
+    const rec = Array.isArray(p.recurring_findings) ? p.recurring_findings : [];
+    return `<div class="ow-subsection" data-testid="ow-agent-portfolio-summary">
+      <h3>Enterprise Agent Portfolio</h3>${btn}
+      <div><strong>Registered Agents:</strong> ${esc(s.total_registered_agents)} | <strong>Assessed:</strong> ${esc(s.assessed_agents)} | <strong>Unassessed:</strong> ${esc(s.unassessed_agents)} | <strong>Coverage:</strong> ${esc(s.assessment_coverage_pct)}%</div>
+      <div><strong>Read-Only:</strong> ${p.read_only ? "true" : "false"} | <strong>Action Executed:</strong> ${p.action_executed ? "true" : "false"} | <strong>Recommendation Only:</strong> ${p.recommendation_only ? "true" : "false"}</div>
+      <h4>Attention Queue (${q.length})</h4>
+      <ul class="ow-list" data-testid="ow-agent-portfolio-queue">
+        ${q.length ? q.map((item) => `<li><strong>${esc(item.agent_id)}</strong> (${esc(item.readiness)} / ${esc(item.highest_severity)}) — ${esc(item.main_concern)} <button type="button" class="ow-btn ow-portfolio-drill" data-agent-id="${esc(item.agent_id)}">Inspect</button></li>`).join("") : "<li>None</li>"}
+      </ul>
+      <h4>Recurring Findings (${rec.length})</h4>
+      <ul class="ow-list" data-testid="ow-agent-portfolio-recurring">
+        ${rec.length ? rec.map((r) => `<li><strong>${esc(r.category)}</strong>: ${esc(r.affected_agent_count)} agent(s) — ${esc(r.rationale)}</li>`).join("") : "<li>None</li>"}
+      </ul>
+    </div>`;
   }
 
   _renderAgentReadiness() {
@@ -1780,6 +1805,30 @@ export class EAIOSOperatorWorkbench {
         this.render();
       });
     }
+    const pbtn = this.root.querySelector("#ow-agent-portfolio-load");
+    if (pbtn) {
+      pbtn.addEventListener("click", async () => {
+        const res = await fetch(`${this.baseUrl}/api/v1/eaios/agents/governance/portfolio`, {
+          credentials: "include",
+          headers: { "X-Requested-With": "TPRM-Portal" },
+        });
+        if (res.ok) this.agentPortfolioData = await res.json();
+        this.render();
+      });
+    }
+    this.root.querySelectorAll(".ow-portfolio-drill").forEach((el) => {
+      el.addEventListener("click", async () => {
+        const aid = el.getAttribute("data-agent-id") || "";
+        if (!aid) return;
+        this.agentGovId = aid;
+        const r = await fetch(`${this.baseUrl}/api/v1/eaios/agents/intelligence/${encodeURIComponent(aid)}/governance`, {
+          credentials: "include",
+          headers: { "X-Requested-With": "TPRM-Portal" },
+        });
+        if (r.ok) this.agentGovData = await r.json();
+        this.render();
+      });
+    });
   }
 }
 
