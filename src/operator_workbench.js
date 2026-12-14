@@ -1924,7 +1924,8 @@ export class EAIOSOperatorWorkbench {
          <ul class="ow-list" data-testid="ow-remediation-list">
            ${(d.plans || []).length ? d.plans.map((p) => `<li><strong>[P${esc(p.priority)} ${esc(p.severity)}] ${esc(p.plan_id)}</strong> (${esc(p.status)}) — ${esc(p.remediation_objective)} <button type="button" class="ow-btn ow-remediation-inspect" data-plan-id="${esc(p.plan_id)}">Inspect Plan</button></li>`).join("") : "<li>No remediation plans required.</li>"}
          </ul>
-         ${this._renderRemediationPlanDetail()}`;
+         ${this._renderRemediationPlanDetail()}
+         ${this._renderRemediationTracking()}`;
     return `<section class="ow-panel" aria-label="Enterprise Governance Remediation Planning" data-testid="ow-ws-remediation-plan-panel">
       <div class="ow-panel-header">
         <h2>Enterprise Governance Remediation Planning</h2>
@@ -1945,6 +1946,20 @@ export class EAIOSOperatorWorkbench {
       ${p.missing_evidence_notes ? `<div><strong>Missing Evidence:</strong> ${esc(p.missing_evidence_notes)}</div>` : ""}
       <div><strong>Expected Outcome:</strong> ${esc(p.expected_outcome)}</div>
       <div><strong>Verification Criteria:</strong> ${esc(p.verification_evidence_required)}</div>
+    </div>`;
+  }
+
+  _renderRemediationTracking() {
+    const items = Array.isArray(this.remediationTrackingItems) ? this.remediationTrackingItems : null;
+    const btn = `<button type="button" class="ow-btn" id="ow-remediation-track-load" data-testid="ow-remediation-track-load">Load Tracking</button>`;
+    if (!items) {
+      return `<div class="ow-subsection" data-testid="ow-remediation-track-empty"><h3>Remediation Progress Tracking</h3>${btn}</div>`;
+    }
+    return `<div class="ow-subsection" data-testid="ow-remediation-track-panel">
+      <h3>Remediation Progress Tracking (${items.length})</h3>${btn}
+      <ul class="ow-list" data-testid="ow-remediation-track-list">
+        ${items.length ? items.map((t) => `<li><strong>${esc(t.tracking_id)}</strong> — Plan: <code>${esc(t.plan_id)}</code> | Status: <span class="ow-badge">${esc(t.status)}</span> | Owner: ${esc(t.owner_id)}</li>`).join("") : "<li>No tracking records yet.</li>"}
+      </ul>
     </div>`;
   }
 
@@ -1972,6 +1987,20 @@ export class EAIOSOperatorWorkbench {
         this.render();
       });
     });
+    const tbtn = this.root.querySelector("#ow-remediation-track-load");
+    if (tbtn) {
+      tbtn.addEventListener("click", async () => {
+        const res = await fetch(`${this.baseUrl}/api/v1/eaios/governance/remediation-tracking`, {
+          credentials: "include",
+          headers: { "X-Requested-With": "TPRM-Portal" },
+        });
+        if (res.ok) {
+          const data = await res.json();
+          this.remediationTrackingItems = data.items || [];
+        }
+        this.render();
+      });
+    }
   }
 }
 
