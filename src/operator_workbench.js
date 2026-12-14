@@ -841,6 +841,7 @@ export class EAIOSOperatorWorkbench {
       { id: "designer", label: "Workflow Designer", tag: "Authoring" },
       { id: "observability", label: "Agent Observability", tag: "Read-Only" },
       { id: "policy", label: "Policy Intelligence", tag: "Read-Only" },
+      { id: "lifecycle_intel", label: "Lifecycle Intelligence", tag: "Read-Only" },
     ];
     return `<nav class="ow-tabs" role="tablist" aria-label="Operator Workbench workspaces" style="margin-bottom:14px;" data-testid="ow-ws-nav">${ws
       .map(
@@ -1118,6 +1119,8 @@ export class EAIOSOperatorWorkbench {
       main = this._renderAgentObservability();
     } else if (this.workspace === "policy") {
       main = this._renderPolicyIntelligence();
+    } else if (this.workspace === "lifecycle_intel") {
+      main = this._renderLifecycleIntelligence();
     } else if (this.sessionState === "authenticated") {
       main = `<div class="ow-grid ${this.selectedId ? "ow-has-selection" : ""}">${this._renderQueue()}${this._renderDetail()}</div>`;
     } else if (this.sessionState === "unknown") {
@@ -1133,6 +1136,7 @@ export class EAIOSOperatorWorkbench {
     }
     this._bindDesignerEvents();
     this._bindObservabilityEvents();
+    this._bindLifecycleIntelligenceEvents();
     this._bindPolicyEvents();
     if (this.pendingDecision && !hadModal) {
       const btn = this.root.querySelector('[data-ow="confirm"]');
@@ -1389,6 +1393,59 @@ export class EAIOSOperatorWorkbench {
         }),
       });
       if (r.ok) this.policyResult = await r.json();
+      this.render();
+    });
+  }
+
+  _renderLifecycleIntelligence() {
+    const items = (this.lifecycleIntelData && this.lifecycleIntelData.items) || [];
+    const cards = items
+      .map((item) => {
+        const lc = item.lifecycle || {};
+        const tr = item.trust || {};
+        const dr = item.drift || {};
+        const po = item.policy || {};
+        const ov = item.overall_intelligence || {};
+        const risks = item.risk_indicators || [];
+        return `<article class="ow-card" data-testid="ow-li-agent-${esc(item.agent_id)}" style="border:1px solid #d0d7de;border-radius:8px;padding:12px;margin-bottom:12px;">
+          <div style="display:flex;justify-content:space-between;flex-wrap:wrap;gap:8px;">
+            <strong>${esc(item.agent_id)}</strong>
+            <span>Lifecycle: <code>${esc(lc.status || "EVIDENCE_UNAVAILABLE")}</code> | Cert: <code>${esc(tr.certification_status || "EVIDENCE_UNAVAILABLE")}</code></span>
+          </div>
+          <p class="ow-muted">Timeline events: ${esc(String((lc.history || []).length))} (${esc(lc.evidence_status || "EVIDENCE_UNAVAILABLE")}) | Drift: <code>${esc(dr.drift_status || "INSUFFICIENT_EVIDENCE")}</code> | Policy: <code>${esc(po.status || "EVIDENCE_UNAVAILABLE")}</code> (${esc(po.freshness || "EVIDENCE_UNAVAILABLE")})</p>
+          <p class="ow-muted">Evidence complete: ${ov.evidence_complete ? "Yes" : "No"} ${ov.blocking_conditions && ov.blocking_conditions.length ? `| Gaps: ${esc(ov.blocking_conditions.join(", "))}` : ""}</p>
+          <div style="display:grid;gap:6px;margin-top:8px;">
+            ${risks
+              .map(
+                (r) =>
+                  `<div class="ow-risk-item" data-severity="${esc(r.severity)}" style="padding:6px 8px;border-left:3px solid #6e7781;background:#f6f8fa;">
+                    <strong>[${esc(r.severity)}] ${esc(r.category)}</strong>: ${esc(r.explanation)}
+                    <div class="ow-muted">Follow-up (advisory): ${esc(r.recommended_followup || "None")}</div>
+                  </div>`
+              )
+              .join("")}
+          </div>
+        </article>`;
+      })
+      .join("");
+
+    return `<section class="ow-panel" aria-label="Agent Lifecycle Intelligence" data-testid="ow-ws-lifecycle-intel-panel">
+      <div class="ow-panel-head"><h3>Agent Lifecycle Intelligence</h3><span class="ow-tag">Read-Only | No Automated Remediation</span></div>
+      <p class="ow-muted">Tenant-scoped, evidence-backed lifecycle, assurance, drift, policy posture, and explainable risk indicators (<code>execution_authorised=false</code>).</p>
+      <div style="margin:10px 0;"><button type="button" class="ow-btn" id="ow-li-refresh" data-testid="ow-li-refresh">Load Lifecycle Intelligence</button></div>
+      <div data-testid="ow-li-results">${items.length ? cards : '<p class="ow-muted">Click "Load Lifecycle Intelligence" to fetch tenant-scoped agent intelligence.</p>'}</div>
+    </section>`;
+  }
+
+  _bindLifecycleIntelligenceEvents() {
+    const btn = this.root.querySelector("#ow-li-refresh");
+    if (!btn) return;
+    btn.addEventListener("click", async () => {
+      const r = await fetch(`${this.baseUrl}/api/v1/eaios/agents/intelligence`, {
+        credentials: "include",
+        headers: { "X-Requested-With": "TPRM-Portal" },
+      });
+      if (r.ok) this.lifecycleIntelData = await r.json();
       this.render();
     });
   }
