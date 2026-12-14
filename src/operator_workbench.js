@@ -845,6 +845,7 @@ export class EAIOSOperatorWorkbench {
       { id: "trust", label: "Agent Trust", tag: "Assurance" },
       { id: "lifecycle_intel", label: "Lifecycle Intelligence", tag: "Read-Only" },
       { id: "gov_intel", label: "Governance Intelligence", tag: "Read-Only" },
+      { id: "agent_gov", label: "Agent Governance", tag: "Read-Only" },
     ];
     return `<nav class="ow-tabs" role="tablist" aria-label="Operator Workbench workspaces" style="margin-bottom:14px;" data-testid="ow-ws-nav">${ws
       .map(
@@ -1130,6 +1131,8 @@ export class EAIOSOperatorWorkbench {
       main = this._renderLifecycleIntelligence();
     } else if (this.workspace === "gov_intel") {
       main = this._renderGovernanceIntelligence();
+    } else if (this.workspace === "agent_gov") {
+      main = this._renderAgentGovernance();
     } else if (this.sessionState === "authenticated") {
       main = `<div class="ow-grid ${this.selectedId ? "ow-has-selection" : ""}">${this._renderQueue()}${this._renderDetail()}</div>`;
     } else if (this.sessionState === "unknown") {
@@ -1147,6 +1150,7 @@ export class EAIOSOperatorWorkbench {
     this._bindObservabilityEvents();
     this._bindPolicyGovernanceEvents();
     this._bindGovernanceIntelligenceEvents();
+    this._bindAgentGovernanceEvents();
     this._bindAgentTrustEvents();
     this._bindLifecycleIntelligenceEvents();
     this._bindPolicyEvents();
@@ -1705,6 +1709,46 @@ export class EAIOSOperatorWorkbench {
         this.render();
       });
     }
+  }
+
+  _renderAgentGovernance() {
+    const d = this.agentGovData || null;
+    const dims = d && d.dimensions ? Object.entries(d.dimensions) : [];
+    const body = !d
+      ? `<p class="ow-muted" data-testid="ow-agent-gov-empty">Enter an Agent ID and click "Load Agent Governance" to inspect its unified posture.</p>`
+      : `<div class="ow-summary" data-testid="ow-agent-gov-summary">
+           <div><strong>Agent ID:</strong> <code>${esc(d.agent_id)}</code> | <strong>Read-Only:</strong> ${d.read_only ? "true" : "false"} | <strong>Action Executed:</strong> ${d.action_executed ? "true" : "false"}</div>
+         </div>
+         <ul class="ow-list" data-testid="ow-agent-gov-dimensions">
+           ${dims.map(([k, v]) => `<li><strong>${esc(k)}</strong>: <span>${esc(v.status)}</span> (${esc(v.availability)}) — ${esc(v.explanation)}</li>`).join("")}
+         </ul>`;
+    return `<section class="ow-panel" aria-label="Agent Governance Control Plane" data-testid="ow-ws-agent-gov-panel">
+      <div class="ow-panel-header">
+        <h2>Agent Governance Control Plane</h2>
+        <div>
+          <input type="text" id="ow-agent-gov-id" data-testid="ow-agent-gov-id" placeholder="Agent ID" value="${esc(this.agentGovId || "")}" />
+          <button type="button" class="ow-btn ow-btn-primary" id="ow-agent-gov-load" data-testid="ow-agent-gov-load">Load Agent Governance</button>
+        </div>
+      </div>
+      ${body}
+    </section>`;
+  }
+
+  _bindAgentGovernanceEvents() {
+    const btn = this.root.querySelector("#ow-agent-gov-load");
+    const inp = this.root.querySelector("#ow-agent-gov-id");
+    if (!btn || !inp) return;
+    btn.addEventListener("click", async () => {
+      const aid = (inp.value || "").trim();
+      this.agentGovId = aid;
+      if (!aid) return;
+      const r = await fetch(`${this.baseUrl}/api/v1/eaios/agents/intelligence/${encodeURIComponent(aid)}/governance`, {
+        credentials: "include",
+        headers: { "X-Requested-With": "TPRM-Portal" },
+      });
+      if (r.ok) this.agentGovData = await r.json();
+      this.render();
+    });
   }
 }
 
