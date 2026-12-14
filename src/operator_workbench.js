@@ -1068,6 +1068,33 @@ export class EAIOSOperatorWorkbench {
         <dt>Parity Runbook</dt><dd><code class="ow-code">docs/operations/environment-parity-and-deployment.md</code></dd>
         <dt>Backend Baseline</dt><dd><code class="ow-code">b59e919a32b2548d0ee5ffd2ac8b306b81adc5dc</code> · <code class="ow-code">EAIOS_EXTERNAL_DISPATCH=0</code></dd>
       </dl>
+      <h4 class="ow-section-h">F. Governance Evidence Export</h4>
+      <div class="ow-card" data-testid="ow-gov-evidence-export" style="padding:14px;border:1px solid var(--ow-border,#2a3548);border-radius:8px;">
+        <div style="display:flex;flex-wrap:wrap;gap:10px;align-items:flex-end;">
+          <label style="display:flex;flex-direction:column;gap:4px;font-size:0.85rem;">
+            Subject Type
+            <select data-testid="ow-export-subject-type" id="ow-export-subject-type" class="ow-input">
+              <option value="workflow_run">workflow_run</option>
+              <option value="oro_recommendation">oro_recommendation</option>
+              <option value="four_eyes_decision">four_eyes_decision</option>
+              <option value="agent_lifecycle">agent_lifecycle</option>
+            </select>
+          </label>
+          <label style="display:flex;flex-direction:column;gap:4px;font-size:0.85rem;flex:1;min-width:180px;">
+            Record ID
+            <input data-testid="ow-export-subject-id" id="ow-export-subject-id" class="ow-input" type="text" placeholder="e.g. run_id or agent_id" />
+          </label>
+          <label style="display:flex;flex-direction:column;gap:4px;font-size:0.85rem;">
+            Format
+            <select data-testid="ow-export-format" id="ow-export-format" class="ow-input">
+              <option value="json">JSON</option>
+              <option value="csv">CSV</option>
+            </select>
+          </label>
+          <button type="button" class="btn btn-primary" data-testid="ow-export-submit" id="ow-export-submit">Generate &amp; Download Export</button>
+        </div>
+        <div data-testid="ow-export-status" id="ow-export-status" role="status" style="margin-top:10px;font-size:0.85rem;"></div>
+      </div>
     </section>`;
   }
 
@@ -1091,9 +1118,67 @@ export class EAIOSOperatorWorkbench {
       main = `${flash}${this._renderSignIn()}`;
     }
     this.root.innerHTML = `<div class="ow-shell" data-testid="ow-shell">${this._renderHeader()}${this._renderDiagnostics()}${this._renderGuardrails()}${this._renderWorkspaceNav()}${main}${this._renderModal()}</div>`;
+    const exportBtn = this.root.querySelector("#ow-export-submit");
+    if (exportBtn) {
+      exportBtn.addEventListener("click", () => this._handleGovernanceExport());
+    }
     if (this.pendingDecision && !hadModal) {
       const btn = this.root.querySelector('[data-ow="confirm"]');
       if (btn) btn.focus();
+    }
+  }
+
+  async _handleGovernanceExport() {
+    const typeEl = this.root.querySelector("#ow-export-subject-type");
+    const idEl = this.root.querySelector("#ow-export-subject-id");
+    const fmtEl = this.root.querySelector("#ow-export-format");
+    const statusEl = this.root.querySelector("#ow-export-status");
+    if (!typeEl || !idEl || !fmtEl || !statusEl) return;
+    const subject_type = typeEl.value;
+    const subject_id = (idEl.value || "").trim();
+    const format = fmtEl.value;
+    if (!subject_id) {
+      statusEl.innerHTML = `<span class="ow-banner ow-banner-warn" role="alert">Please enter a Record ID to export.</span>`;
+      return;
+    }
+    statusEl.textContent = "Generating governance evidence export…";
+    try {
+      const base = this.baseUrl || resolveBaseUrl();
+      const resp = await fetch(`${base}/api/v1/eaios/governance/evidence-export`, {
+        method: "POST",
+        credentials: "include",
+        headers: { "Content-Type": "application/json", "X-Requested-With": "TPRM-Portal" },
+        body: JSON.stringify({ subject_type, subject_id, format }),
+      });
+      if (!resp.ok) {
+        let detail = `HTTP ${resp.status}`;
+        try { const err = await resp.json(); if (err && err.detail) detail = err.detail; } catch (_) {}
+        statusEl.innerHTML = `<span class="ow-banner ow-banner-error" role="alert">Export failed: ${esc(detail)}</span>`;
+        return;
+      }
+      const safeId = subject_id.replace(/[^a-zA-Z0-9._-]/g, "_").slice(0, 64);
+      const filename = `eaios-evidence-${subject_type}-${safeId}.${format}`;
+      if (format === "csv") {
+        const csvText = await resp.text();
+        const blob = new Blob([csvText], { type: "text/csv;charset=utf-8" });
+        const url = URL.createObjectURL(blob);
+        const a = document.createElement("a");
+        a.href = url; a.download = filename; a.click();
+        URL.revokeObjectURL(url);
+        statusEl.innerHTML = `<span class="ow-banner ow-banner-success">CSV export downloaded (${esc(filename)}).</span>`;
+      } else {
+        const data = await resp.json();
+        const blob = new Blob([JSON.stringify(data, null, 2)], { type: "application/json;charset=utf-8" });
+        const url = URL.createObjectURL(blob);
+        const a = document.createElement("a");
+        a.href = url; a.download = filename; a.click();
+        URL.revokeObjectURL(url);
+        const m = data.manifest || {};
+        const warn = m.incomplete_evidence ? ` <span class="ow-tag ow-tag-policy">Incomplete: ${esc((m.missing_evidence || []).join(", "))}</span>` : "";
+        statusEl.innerHTML = `<span class="ow-banner ow-banner-success">JSON export downloaded (${esc(filename)}). Source SHA-256: <code class="ow-code">${esc(String(m.source_record_sha256 || "").slice(0, 12))}…</code> · Package SHA-256: <code class="ow-code">${esc(String(m.package_sha256 || "").slice(0, 12))}…</code>${warn}</span>`;
+      }
+    } catch (e) {
+      statusEl.innerHTML = `<span class="ow-banner ow-banner-error" role="alert">Export error: ${esc(e && e.message ? e.message : "Network error")}</span>`;
     }
   }
 }
