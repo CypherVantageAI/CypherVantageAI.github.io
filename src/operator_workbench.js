@@ -1628,23 +1628,55 @@ export class EAIOSOperatorWorkbench {
     return `<section class="ow-panel" aria-label="Enterprise Governance Intelligence" data-testid="ow-ws-gov-intel-panel">
       <div class="ow-panel-header">
         <h2>Enterprise Governance Intelligence</h2>
-        <button type="button" class="ow-btn ow-btn-primary" id="ow-gov-intel-load" data-testid="ow-gov-intel-load">Load Posture</button>
+        <div>
+          <button type="button" class="ow-btn ow-btn-primary" id="ow-gov-intel-load" data-testid="ow-gov-intel-load">Load Posture</button>
+          <button type="button" class="ow-btn" id="ow-gov-trends-load" data-testid="ow-gov-trends-load">Load Trends</button>
+        </div>
       </div>
       ${body}
+      ${this._renderGovernanceTrends()}
     </section>`;
+  }
+
+  _renderGovernanceTrends() {
+    const t = this.govTrendsData || null;
+    if (!t) {
+      return `<div class="ow-subsection" data-testid="ow-gov-trends-empty"><h3>Governance Trends</h3><p class="ow-muted">Click "Load Trends" to compare current posture against historical baseline.</p></div>`;
+    }
+    const changes = t.dimension_changes ? Object.entries(t.dimension_changes) : [];
+    return `<div class="ow-subsection" data-testid="ow-gov-trends-summary">
+      <h3>Governance Trends</h3>
+      <div><strong>Overall Change:</strong> <span class="ow-badge" data-testid="ow-gov-trends-overall">${esc(t.overall_change)}</span> | <strong>Confidence:</strong> ${esc(t.confidence)} | <strong>History Source:</strong> ${esc(t.history_source)}</div>
+      <div><strong>Current:</strong> ${esc(t.current_posture)} | <strong>Baseline:</strong> ${esc(t.baseline_posture || "UNAVAILABLE")} | <strong>Freshness:</strong> ${esc(t.evidence_freshness)}</div>
+      <ul class="ow-list" data-testid="ow-gov-trends-dimensions">
+        ${changes.map(([k, v]) => `<li><strong>${esc(k)}</strong>: <span>${esc(v.classification)}</span> — ${esc(v.reason)}</li>`).join("")}
+      </ul>
+    </div>`;
   }
 
   _bindGovernanceIntelligenceEvents() {
     const btn = this.root.querySelector("#ow-gov-intel-load");
-    if (!btn) return;
-    btn.addEventListener("click", async () => {
-      const r = await fetch(`${this.baseUrl}/api/v1/eaios/governance/intelligence`, {
-        credentials: "include",
-        headers: { "X-Requested-With": "TPRM-Portal" },
+    if (btn) {
+      btn.addEventListener("click", async () => {
+        const r = await fetch(`${this.baseUrl}/api/v1/eaios/governance/intelligence`, {
+          credentials: "include",
+          headers: { "X-Requested-With": "TPRM-Portal" },
+        });
+        if (r.ok) this.govIntelData = await r.json();
+        this.render();
       });
-      if (r.ok) this.govIntelData = await r.json();
-      this.render();
-    });
+    }
+    const tbtn = this.root.querySelector("#ow-gov-trends-load");
+    if (tbtn) {
+      tbtn.addEventListener("click", async () => {
+        const r = await fetch(`${this.baseUrl}/api/v1/eaios/governance/intelligence/trends`, {
+          credentials: "include",
+          headers: { "X-Requested-With": "TPRM-Portal" },
+        });
+        if (r.ok) this.govTrendsData = await r.json();
+        this.render();
+      });
+    }
   }
 }
 
