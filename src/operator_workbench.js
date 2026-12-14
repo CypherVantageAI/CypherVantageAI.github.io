@@ -840,6 +840,7 @@ export class EAIOSOperatorWorkbench {
       { id: "governance", label: "Governance / Admin Console", tag: "Read-Only" },
       { id: "designer", label: "Workflow Designer", tag: "Authoring" },
       { id: "observability", label: "Agent Observability", tag: "Read-Only" },
+      { id: "policy", label: "Policy Intelligence", tag: "Read-Only" },
     ];
     return `<nav class="ow-tabs" role="tablist" aria-label="Operator Workbench workspaces" style="margin-bottom:14px;" data-testid="ow-ws-nav">${ws
       .map(
@@ -1115,6 +1116,8 @@ export class EAIOSOperatorWorkbench {
       main = this._renderWorkflowDesigner();
     } else if (this.workspace === "observability") {
       main = this._renderAgentObservability();
+    } else if (this.workspace === "policy") {
+      main = this._renderPolicyIntelligence();
     } else if (this.sessionState === "authenticated") {
       main = `<div class="ow-grid ${this.selectedId ? "ow-has-selection" : ""}">${this._renderQueue()}${this._renderDetail()}</div>`;
     } else if (this.sessionState === "unknown") {
@@ -1130,6 +1133,7 @@ export class EAIOSOperatorWorkbench {
     }
     this._bindDesignerEvents();
     this._bindObservabilityEvents();
+    this._bindPolicyEvents();
     if (this.pendingDecision && !hadModal) {
       const btn = this.root.querySelector('[data-ow="confirm"]');
       if (btn) btn.focus();
@@ -1341,6 +1345,50 @@ export class EAIOSOperatorWorkbench {
         const data = await r.json();
         this.observabilityItems = data.items || [];
       }
+      this.render();
+    });
+  }
+
+  _renderPolicyIntelligence() {
+    const res = this.policyResult;
+    return `<section class="ow-panel" aria-label="Policy Intelligence" data-testid="ow-ws-policy-panel">
+      <div class="ow-panel-head"><h3>Policy Intelligence</h3><span class="ow-tag ow-tag-policy">Read-Only Simulation</span></div>
+      <div style="display:flex;flex-wrap:wrap;gap:8px;margin-bottom:12px;">
+        <select id="ow-pol-id" data-testid="ow-pol-id" class="ow-input">
+          <option value="eaios.hitl.four_eyes">eaios.hitl.four_eyes@1.0.0</option>
+          <option value="eaios.dispatch.fail_closed">eaios.dispatch.fail_closed@1.0.0</option>
+        </select>
+        <input id="ow-pol-res" data-testid="ow-pol-res" class="ow-input" value="run-1" placeholder="resource_id" style="flex:1;min-width:140px;" />
+        <button type="button" class="btn btn-primary" id="ow-pol-sim" data-testid="ow-pol-sim">Simulate Policy</button>
+      </div>
+      <div id="ow-pol-out" data-testid="ow-pol-out">
+        ${res ? `<div class="ow-card" style="padding:10px;border:1px solid var(--ow-border,#2a3548);border-radius:8px;">
+          <div><strong>${esc(res.decision)}</strong> · <code class="ow-code">${esc(res.policy_id)}@${esc(res.policy_version)}</code> · simulated=${esc(String(res.simulated))} · action_executed=${esc(String(res.action_executed))}</div>
+          <div style="font-size:0.85rem;margin-top:4px;">${esc(res.explanation)}</div>
+          <div style="font-size:0.8rem;margin-top:4px;">Reason Codes: <code class="ow-code">${esc((res.reason_codes || []).join(", "))}</code></div>
+        </div>` : `<div class="ow-banner ow-banner-info" role="status">Run a read-only policy simulation to inspect structured explanations.</div>`}
+      </div>
+    </section>`;
+  }
+
+  _bindPolicyEvents() {
+    if (this.workspace !== "policy") return;
+    const btn = this.root.querySelector("#ow-pol-sim");
+    if (btn) btn.addEventListener("click", async () => {
+      const pid = (this.root.querySelector("#ow-pol-id") || {}).value || "eaios.hitl.four_eyes";
+      const rid = ((this.root.querySelector("#ow-pol-res") || {}).value || "run-1").trim();
+      const base = this.baseUrl || resolveBaseUrl();
+      const r = await fetch(`${base}/api/v1/eaios/policy/simulate`, {
+        method: "POST", credentials: "include",
+        headers: { "Content-Type": "application/json", "X-Requested-With": "TPRM-Portal" },
+        body: JSON.stringify({
+          policy_id: pid, policy_version: "1.0.0",
+          subject_type: "operator", subject_id: "current",
+          resource_type: "workflow_run", resource_id: rid,
+          context: { require_hitl: true },
+        }),
+      });
+      if (r.ok) this.policyResult = await r.json();
       this.render();
     });
   }
