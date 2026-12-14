@@ -839,6 +839,7 @@ export class EAIOSOperatorWorkbench {
       { id: "orchestration", label: "Orchestration / Run Monitor", tag: "Demo" },
       { id: "governance", label: "Governance / Admin Console", tag: "Read-Only" },
       { id: "designer", label: "Workflow Designer", tag: "Authoring" },
+      { id: "observability", label: "Agent Observability", tag: "Read-Only" },
     ];
     return `<nav class="ow-tabs" role="tablist" aria-label="Operator Workbench workspaces" style="margin-bottom:14px;" data-testid="ow-ws-nav">${ws
       .map(
@@ -1112,6 +1113,8 @@ export class EAIOSOperatorWorkbench {
       main = this._renderGovernanceConsole();
     } else if (this.workspace === "designer") {
       main = this._renderWorkflowDesigner();
+    } else if (this.workspace === "observability") {
+      main = this._renderAgentObservability();
     } else if (this.sessionState === "authenticated") {
       main = `<div class="ow-grid ${this.selectedId ? "ow-has-selection" : ""}">${this._renderQueue()}${this._renderDetail()}</div>`;
     } else if (this.sessionState === "unknown") {
@@ -1126,6 +1129,7 @@ export class EAIOSOperatorWorkbench {
       exportBtn.addEventListener("click", () => this._handleGovernanceExport());
     }
     this._bindDesignerEvents();
+    this._bindObservabilityEvents();
     if (this.pendingDecision && !hadModal) {
       const btn = this.root.querySelector('[data-ow="confirm"]');
       if (btn) btn.focus();
@@ -1301,6 +1305,42 @@ export class EAIOSOperatorWorkbench {
       const res = await callDes("publish", { workflow_id: d.workflow_id, version: d.version });
       if (res.ok) d.status = "PUBLISHED";
       d.statusMessage = res.ok ? `Published ${res.data.workflow_id}@${res.data.version} (immutable).` : `Publish failed: ${res.data.detail || res.status}`;
+      this.render();
+    });
+  }
+
+  _renderAgentObservability() {
+    const items = this.observabilityItems || [];
+    const filter = this.observabilityFilter || "";
+    return `<section class="ow-panel" aria-label="Agent Observability" data-testid="ow-ws-observability-panel">
+      <div class="ow-panel-head"><h3>Agent Observability</h3><span class="ow-tag ow-tag-policy">Read-Only · Operational Visibility</span></div>
+      <div style="display:flex;flex-wrap:wrap;gap:8px;margin-bottom:12px;">
+        <input id="ow-obs-corr" data-testid="ow-obs-corr" class="ow-input" value="${esc(filter)}" placeholder="Filter by correlation_id" style="flex:1;min-width:180px;" />
+        <button type="button" class="btn btn-primary" id="ow-obs-refresh" data-testid="ow-obs-refresh">Load Traces</button>
+      </div>
+      <div data-testid="ow-obs-list">
+        ${items.length === 0 ? `<div class="ow-banner ow-banner-info" role="status">No correlated execution traces loaded. Click Load Traces.</div>` : items.map((t) => `
+          <div class="ow-card" style="padding:10px;border:1px solid var(--ow-border,#2a3548);border-radius:8px;margin-bottom:8px;">
+            <div><code class="ow-code">${esc(t.correlation_id)}</code> · <strong>${esc(t.workflow_id || "")}</strong> · Status: <span class="badge">${esc(t.workflow_status)}</span></div>
+            <div style="font-size:0.82rem;margin-top:4px;">Event: <code class="ow-code">${esc(t.event_id)}</code> · Invocation: <code class="ow-code">${esc(t.invocation_status)}</code> · Approval: <code class="ow-code">${esc(t.approval_status)}</code> · action_executed=${esc(String(t.action_executed))}</div>
+          </div>`).join("")}
+      </div>
+    </section>`;
+  }
+
+  _bindObservabilityEvents() {
+    if (this.workspace !== "observability") return;
+    const btn = this.root.querySelector("#ow-obs-refresh");
+    if (btn) btn.addEventListener("click", async () => {
+      const inp = this.root.querySelector("#ow-obs-corr");
+      this.observabilityFilter = inp ? inp.value.trim() : "";
+      const base = this.baseUrl || resolveBaseUrl();
+      const qs = this.observabilityFilter ? `?correlation_id=${encodeURIComponent(this.observabilityFilter)}` : "";
+      const r = await fetch(`${base}/api/v1/eaios/observability/agents${qs}`, { credentials: "include" });
+      if (r.ok) {
+        const data = await r.json();
+        this.observabilityItems = data.items || [];
+      }
       this.render();
     });
   }
