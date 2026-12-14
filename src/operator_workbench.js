@@ -1731,7 +1731,25 @@ export class EAIOSOperatorWorkbench {
         </div>
       </div>
       ${body}
+      ${this._renderAgentReadiness()}
     </section>`;
+  }
+
+  _renderAgentReadiness() {
+    if (!this.agentGovId) return "";
+    const r = this.agentReadyData || null;
+    const btn = `<button type="button" class="ow-btn" id="ow-agent-ready-load" data-testid="ow-agent-ready-load">Check Readiness</button>`;
+    if (!r) {
+      return `<div class="ow-subsection" data-testid="ow-agent-ready-empty"><h3>Governance Readiness (Recommendation Only)</h3>${btn}</div>`;
+    }
+    const findings = Array.isArray(r.findings) ? r.findings : [];
+    return `<div class="ow-subsection" data-testid="ow-agent-ready-summary">
+      <h3>Governance Readiness (Recommendation Only)</h3>${btn}
+      <div><strong>Overall Readiness:</strong> <span class="ow-badge" data-testid="ow-agent-ready-status">${esc(r.overall_readiness)}</span> | <strong>Evidence Quality:</strong> ${esc(r.evidence_quality)} | <strong>Recommendation Only:</strong> ${r.recommendation_only ? "true" : "false"}</div>
+      <ul class="ow-list" data-testid="ow-agent-ready-findings">
+        ${findings.length ? findings.map((f) => `<li><strong>[${esc(f.severity)} P${esc(f.priority)}] ${esc(f.finding_id)}</strong>: ${esc(f.explanation)} — <em>Next:</em> ${esc(f.recommended_next_step)} (Approval Required: ${f.human_approval_required ? "Yes" : "No"})</li>`).join("") : "<li>No blocking or warning findings.</li>"}
+      </ul>
+    </div>`;
   }
 
   _bindAgentGovernanceEvents() {
@@ -1749,6 +1767,19 @@ export class EAIOSOperatorWorkbench {
       if (r.ok) this.agentGovData = await r.json();
       this.render();
     });
+    const rbtn = this.root.querySelector("#ow-agent-ready-load");
+    if (rbtn) {
+      rbtn.addEventListener("click", async () => {
+        const aid = (inp.value || this.agentGovId || "").trim();
+        if (!aid) return;
+        const res = await fetch(`${this.baseUrl}/api/v1/eaios/agents/intelligence/${encodeURIComponent(aid)}/readiness`, {
+          credentials: "include",
+          headers: { "X-Requested-With": "TPRM-Portal" },
+        });
+        if (res.ok) this.agentReadyData = await res.json();
+        this.render();
+      });
+    }
   }
 }
 
