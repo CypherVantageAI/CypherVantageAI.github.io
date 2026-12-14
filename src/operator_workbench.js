@@ -838,6 +838,7 @@ export class EAIOSOperatorWorkbench {
       { id: "agents", label: "Agent Onboarding / Offboarding", tag: "Demo" },
       { id: "orchestration", label: "Orchestration / Run Monitor", tag: "Demo" },
       { id: "governance", label: "Governance / Admin Console", tag: "Read-Only" },
+      { id: "designer", label: "Workflow Designer", tag: "Authoring" },
     ];
     return `<nav class="ow-tabs" role="tablist" aria-label="Operator Workbench workspaces" style="margin-bottom:14px;" data-testid="ow-ws-nav">${ws
       .map(
@@ -1109,6 +1110,8 @@ export class EAIOSOperatorWorkbench {
       main = this._renderOrchestrationMonitor();
     } else if (this.workspace === "governance") {
       main = this._renderGovernanceConsole();
+    } else if (this.workspace === "designer") {
+      main = this._renderWorkflowDesigner();
     } else if (this.sessionState === "authenticated") {
       main = `<div class="ow-grid ${this.selectedId ? "ow-has-selection" : ""}">${this._renderQueue()}${this._renderDetail()}</div>`;
     } else if (this.sessionState === "unknown") {
@@ -1122,6 +1125,7 @@ export class EAIOSOperatorWorkbench {
     if (exportBtn) {
       exportBtn.addEventListener("click", () => this._handleGovernanceExport());
     }
+    this._bindDesignerEvents();
     if (this.pendingDecision && !hadModal) {
       const btn = this.root.querySelector('[data-ow="confirm"]');
       if (btn) btn.focus();
@@ -1180,6 +1184,125 @@ export class EAIOSOperatorWorkbench {
     } catch (e) {
       statusEl.innerHTML = `<span class="ow-banner ow-banner-error" role="alert">Export error: ${esc(e && e.message ? e.message : "Network error")}</span>`;
     }
+  }
+
+  _ensureDesignerState() {
+    if (!this.designerState) {
+      this.designerState = {
+        workflow_id: "wf-design-01",
+        name: "New Governed Workflow",
+        description: "Design-time workflow definition",
+        version: "1.0.0",
+        status: "DRAFT",
+        nodes: [
+          { node_id: "n1", node_type: "start", label: "Start", config: {} },
+          { node_id: "n2", node_type: "agent_task", label: "Agent Triage", config: { capability: "triage.read_only" } },
+          { node_id: "n3", node_type: "human_approval", label: "Four-Eyes Approval", config: { four_eyes: true } },
+          { node_id: "n4", node_type: "end", label: "End", config: {} },
+        ],
+        edges: [
+          { edge_id: "e1", from_node: "n1", to_node: "n2" },
+          { edge_id: "e2", from_node: "n2", to_node: "n3" },
+          { edge_id: "e3", from_node: "n3", to_node: "n4" },
+        ],
+        selectedNodeId: "n2",
+        statusMessage: "",
+      };
+    }
+    return this.designerState;
+  }
+
+  _renderWorkflowDesigner() {
+    const d = this._ensureDesignerState();
+    const sel = d.nodes.find((n) => n.node_id === d.selectedNodeId) || d.nodes[0];
+    return `<section class="ow-panel" aria-label="Visual Workflow Designer" data-testid="ow-ws-designer-panel">
+      <div class="ow-panel-head"><h3>Visual Workflow Designer</h3><span class="ow-tag ow-tag-policy">${esc(d.status)} · v${esc(d.version)}</span></div>
+      <div style="display:flex;flex-wrap:wrap;gap:8px;margin-bottom:12px;">
+        <input id="ow-des-id" data-testid="ow-des-id" class="ow-input" value="${esc(d.workflow_id)}" placeholder="workflow_id" />
+        <input id="ow-des-name" data-testid="ow-des-name" class="ow-input" value="${esc(d.name)}" placeholder="Workflow Name" style="flex:1;min-width:160px;" />
+        <input id="ow-des-ver" data-testid="ow-des-ver" class="ow-input" value="${esc(d.version)}" placeholder="1.0.0" style="width:80px;" />
+      </div>
+      <div style="display:flex;flex-wrap:wrap;gap:6px;margin-bottom:12px;" data-testid="ow-des-palette">
+        ${["start","agent_task","workflow_ref","conditional","human_approval","evidence_collect","end"].map((t) => `<button type="button" class="btn" data-des-add="${t}">+ ${t}</button>`).join("")}
+      </div>
+      <div style="display:flex;flex-wrap:wrap;gap:12px;">
+        <div style="flex:2;min-width:240px;border:1px solid var(--ow-border,#2a3548);border-radius:8px;padding:10px;" data-testid="ow-des-canvas">
+          <h4 class="ow-section-h" style="margin-top:0;">Canvas (${d.nodes.length} nodes, ${d.edges.length} edges)</h4>
+          <div style="display:flex;flex-wrap:wrap;gap:8px;">
+            ${d.nodes.map((n) => `<button type="button" class="btn ${n.node_id === d.selectedNodeId ? "btn-primary" : ""}" data-des-sel="${esc(n.node_id)}">${esc(n.node_id)}: ${esc(n.label)} (${esc(n.node_type)})</button>`).join("")}
+          </div>
+        </div>
+        <div style="flex:1;min-width:220px;border:1px solid var(--ow-border,#2a3548);border-radius:8px;padding:10px;" data-testid="ow-des-props">
+          <h4 class="ow-section-h" style="margin-top:0;">Node Properties</h4>
+          ${sel ? `<div><code class="ow-code">${esc(sel.node_id)}</code> (${esc(sel.node_type)})</div><input id="ow-des-node-label" class="ow-input" style="margin-top:6px;width:100%;" value="${esc(sel.label)}" />` : "No node selected"}
+        </div>
+      </div>
+      <div style="display:flex;flex-wrap:wrap;gap:8px;margin-top:12px;">
+        <button type="button" class="btn" id="ow-des-validate" data-testid="ow-des-validate">Validate</button>
+        <button type="button" class="btn" id="ow-des-save" data-testid="ow-des-save">Save Draft</button>
+        <button type="button" class="btn" id="ow-des-preview" data-testid="ow-des-preview">Preview (Read-Only)</button>
+        <button type="button" class="btn btn-primary" id="ow-des-publish" data-testid="ow-des-publish">Publish</button>
+      </div>
+      <div id="ow-des-status" data-testid="ow-des-status" role="status" style="margin-top:10px;font-size:0.85rem;">${esc(d.statusMessage)}</div>
+    </section>`;
+  }
+
+  _bindDesignerEvents() {
+    if (this.workspace !== "designer") return;
+    const d = this._ensureDesignerState();
+    this.root.querySelectorAll("[data-des-add]").forEach((btn) => {
+      btn.addEventListener("click", () => {
+        const t = btn.getAttribute("data-des-add");
+        const id = `n${d.nodes.length + 1}`;
+        d.nodes.push({ node_id: id, node_type: t, label: t, config: t === "agent_task" ? { capability: "triage.read_only" } : t === "workflow_ref" ? { template_id: "oro.third_party_disruption" } : {} });
+        d.selectedNodeId = id;
+        this.render();
+      });
+    });
+    this.root.querySelectorAll("[data-des-sel]").forEach((btn) => {
+      btn.addEventListener("click", () => { d.selectedNodeId = btn.getAttribute("data-des-sel"); this.render(); });
+    });
+    const lbl = this.root.querySelector("#ow-des-node-label");
+    if (lbl) lbl.addEventListener("change", () => {
+      const sel = d.nodes.find((n) => n.node_id === d.selectedNodeId);
+      if (sel) sel.label = lbl.value;
+    });
+    const callDes = async (path, body) => {
+      const base = this.baseUrl || resolveBaseUrl();
+      const r = await fetch(`${base}/api/v1/eaios/workflow-designer/${path}`, {
+        method: "POST", credentials: "include",
+        headers: { "Content-Type": "application/json", "X-Requested-With": "TPRM-Portal" },
+        body: JSON.stringify(body),
+      });
+      const data = await r.json();
+      return { ok: r.ok, status: r.status, data };
+    };
+    const payload = () => ({ workflow_id: d.workflow_id, name: d.name, description: d.description, version: d.version, nodes: d.nodes, edges: d.edges });
+    const valBtn = this.root.querySelector("#ow-des-validate");
+    if (valBtn) valBtn.addEventListener("click", async () => {
+      const res = await callDes("validate", payload());
+      d.statusMessage = res.data.valid ? "Validation PASSED (0 errors)." : `Validation FAILED: ${(res.data.errors || []).map((e) => e.message).join("; ")}`;
+      this.render();
+    });
+    const saveBtn = this.root.querySelector("#ow-des-save");
+    if (saveBtn) saveBtn.addEventListener("click", async () => {
+      const res = await callDes("drafts", payload());
+      d.statusMessage = res.ok ? `Draft saved (${res.data.workflow_id}@${res.data.version}).` : `Save failed: ${res.data.detail || res.status}`;
+      this.render();
+    });
+    const prevBtn = this.root.querySelector("#ow-des-preview");
+    if (prevBtn) prevBtn.addEventListener("click", async () => {
+      const res = await callDes("preview", payload());
+      d.statusMessage = res.ok ? `Read-only preview: ${res.data.node_count} nodes, ${res.data.edge_count} edges, executed=${res.data.executed}.` : `Preview failed: ${res.status}`;
+      this.render();
+    });
+    const pubBtn = this.root.querySelector("#ow-des-publish");
+    if (pubBtn) pubBtn.addEventListener("click", async () => {
+      const res = await callDes("publish", { workflow_id: d.workflow_id, version: d.version });
+      if (res.ok) d.status = "PUBLISHED";
+      d.statusMessage = res.ok ? `Published ${res.data.workflow_id}@${res.data.version} (immutable).` : `Publish failed: ${res.data.detail || res.status}`;
+      this.render();
+    });
   }
 }
 
