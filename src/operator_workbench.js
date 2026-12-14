@@ -846,6 +846,7 @@ export class EAIOSOperatorWorkbench {
       { id: "lifecycle_intel", label: "Lifecycle Intelligence", tag: "Read-Only" },
       { id: "gov_intel", label: "Governance Intelligence", tag: "Read-Only" },
       { id: "agent_gov", label: "Agent Governance", tag: "Read-Only" },
+      { id: "remediation_plan", label: "Remediation Planning", tag: "Read-Only" },
     ];
     return `<nav class="ow-tabs" role="tablist" aria-label="Operator Workbench workspaces" style="margin-bottom:14px;" data-testid="ow-ws-nav">${ws
       .map(
@@ -1133,6 +1134,8 @@ export class EAIOSOperatorWorkbench {
       main = this._renderGovernanceIntelligence();
     } else if (this.workspace === "agent_gov") {
       main = this._renderAgentGovernance();
+    } else if (this.workspace === "remediation_plan") {
+      main = this._renderRemediationPlanning();
     } else if (this.sessionState === "authenticated") {
       main = `<div class="ow-grid ${this.selectedId ? "ow-has-selection" : ""}">${this._renderQueue()}${this._renderDetail()}</div>`;
     } else if (this.sessionState === "unknown") {
@@ -1151,6 +1154,7 @@ export class EAIOSOperatorWorkbench {
     this._bindPolicyGovernanceEvents();
     this._bindGovernanceIntelligenceEvents();
     this._bindAgentGovernanceEvents();
+    this._bindRemediationPlanningEvents();
     this._bindAgentTrustEvents();
     this._bindLifecycleIntelligenceEvents();
     this._bindPolicyEvents();
@@ -1869,6 +1873,39 @@ export class EAIOSOperatorWorkbench {
         this.render();
       });
     }
+  }
+
+  _renderRemediationPlanning() {
+    const d = this.remediationPlanData || null;
+    const btn = `<button type="button" class="ow-btn ow-btn-primary" id="ow-remediation-load" data-testid="ow-remediation-load">Load Remediation Plans</button>`;
+    const body = !d
+      ? `<p class="ow-muted" data-testid="ow-remediation-empty">Click "Load Remediation Plans" to view prioritised, recommendation-only remediation plans.</p>`
+      : `<div class="ow-summary" data-testid="ow-remediation-summary">
+           <div><strong>Total Plans:</strong> ${esc(d.total_plans)} | <strong>Read-Only:</strong> ${d.read_only ? "true" : "false"} | <strong>Action Executed:</strong> ${d.action_executed ? "true" : "false"} | <strong>Recommendation Only:</strong> ${d.recommendation_only ? "true" : "false"}</div>
+         </div>
+         <ul class="ow-list" data-testid="ow-remediation-list">
+           ${(d.plans || []).length ? d.plans.map((p) => `<li><strong>[P${esc(p.priority)} ${esc(p.severity)}] ${esc(p.plan_id)}</strong> (${esc(p.status)}) — ${esc(p.remediation_objective)} | <em>Expected:</em> ${esc(p.expected_outcome)} | <em>Verify:</em> ${esc(p.verification_evidence_required)}</li>`).join("") : "<li>No remediation plans required.</li>"}
+         </ul>`;
+    return `<section class="ow-panel" aria-label="Enterprise Governance Remediation Planning" data-testid="ow-ws-remediation-plan-panel">
+      <div class="ow-panel-header">
+        <h2>Enterprise Governance Remediation Planning</h2>
+        ${btn}
+      </div>
+      ${body}
+    </section>`;
+  }
+
+  _bindRemediationPlanningEvents() {
+    const btn = this.root.querySelector("#ow-remediation-load");
+    if (!btn) return;
+    btn.addEventListener("click", async () => {
+      const res = await fetch(`${this.baseUrl}/api/v1/eaios/governance/remediation-plans`, {
+        credentials: "include",
+        headers: { "X-Requested-With": "TPRM-Portal" },
+      });
+      if (res.ok) this.remediationPlanData = await res.json();
+      this.render();
+    });
   }
 }
 
