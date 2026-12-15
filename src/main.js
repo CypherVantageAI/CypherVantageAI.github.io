@@ -38,8 +38,12 @@ window.onload = function() {
   }
 
   // 4. Force first layout render & badge updates
+  const HASH_TO_TAB = {
+    '#operator-workbench': 'operator-workbench',
+    '#agentic-orchestration': 'manager-oro',
+  };
   const _dlParams = new URLSearchParams(window.location.search);
-  const _dlTab = _dlParams.get('tab') || (window.location.hash ? window.location.hash.slice(1) : '');
+  const _dlTab = _dlParams.get('tab') || HASH_TO_TAB[window.location.hash] || (window.location.hash ? window.location.hash.slice(1) : '');
   if (['manager-eaios', 'manager-oro', 'operator-workbench'].includes(_dlTab)) {
     switchTab(_dlTab);
   }
@@ -132,25 +136,6 @@ window.onload = function() {
       window.location.hash = saved;
     }
   } catch (_) {}
-  const HASH_TO_TAB = {
-    '#operator-workbench': 'operator-workbench',
-    '#agentic-orchestration': 'manager-oro',
-  };
-  let initialActivated = false;
-  const activateInitialHash = () => {
-    if (initialActivated) return;
-    const tabId = HASH_TO_TAB[window.location.hash];
-    if (tabId && typeof window.switchTab === 'function') {
-      initialActivated = true;
-      window.switchTab(tabId);
-    }
-  };
-  const scheduleInitialActivation = () => queueMicrotask(activateInitialHash);
-  if (document.readyState === 'loading') {
-    document.addEventListener('DOMContentLoaded', scheduleInitialActivation, { once: true });
-  } else {
-    scheduleInitialActivation();
-  }
 })();
 
 // Shared authoritative session refresh (/api/v1/auth/me) deduplicated across tabs/workspaces
