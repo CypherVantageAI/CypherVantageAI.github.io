@@ -144,6 +144,59 @@ const OW_STYLES = `
 }
 `;
 
+export function computeRemediationOverdue(record, nowUtc = new Date()) {
+  const status = (record && record.status) || "";
+  const parseUtcDay = (val) => {
+    if (!val || typeof val !== "string") return null;
+    const m = /^(\d{4})-(\d{2})-(\d{2})/.exec(val.trim());
+    if (m) {
+      const y = Number(m[1]), mo = Number(m[2]) - 1, d = Number(m[3]);
+      const dt = new Date(Date.UTC(y, mo, d));
+      if (dt.getUTCFullYear() === y && dt.getUTCMonth() === mo && dt.getUTCDate() === d) return dt;
+      return null;
+    }
+    const parsed = new Date(val);
+    if (Number.isNaN(parsed.getTime())) return null;
+    return new Date(Date.UTC(parsed.getUTCFullYear(), parsed.getUTCMonth(), parsed.getUTCDate()));
+  };
+  const todayUtc = new Date(Date.UTC(nowUtc.getUTCFullYear(), nowUtc.getUTCMonth(), nowUtc.getUTCDate()));
+  const createdDay = parseUtcDay(record && record.created_at);
+  const ageing_days = createdDay ? Math.max(0, Math.floor((todayUtc - createdDay) / 86400000)) : null;
+
+  if (status === "VERIFIED" || status === "COMPLETED" || status === "CLOSED") {
+    return { overdue: false, days_overdue: 0, days_remaining: null, ageing_days, deadline_status: "COMPLETED" };
+  }
+  if (!record || !record.target_date) {
+    return { overdue: false, days_overdue: 0, days_remaining: null, ageing_days, deadline_status: "NO_TARGET_DATE" };
+  }
+  const targetDay = parseUtcDay(record.target_date);
+  if (!targetDay) {
+    return { overdue: false, days_overdue: 0, days_remaining: null, ageing_days, deadline_status: "UNKNOWN" };
+  }
+  const diffDays = Math.floor((targetDay - todayUtc) / 86400000);
+  if (diffDays < 0) {
+    return { overdue: true, days_overdue: Math.abs(diffDays), days_remaining: 0, ageing_days, deadline_status: "OVERDUE" };
+  }
+  if (diffDays === 0) {
+    return { overdue: false, days_overdue: 0, days_remaining: 0, ageing_days, deadline_status: "DUE_TODAY" };
+  }
+  return {
+    overdue: false,
+    days_overdue: 0,
+    days_remaining: diffDays,
+    ageing_days,
+    deadline_status: diffDays <= 7 ? "DUE_SOON" : "ON_TRACK",
+  };
+}
+
+const TRACKING_TRANSITIONS = {
+  NOT_STARTED: ["IN_PROGRESS", "BLOCKED"],
+  IN_PROGRESS: ["BLOCKED", "READY_FOR_REVIEW"],
+  BLOCKED: ["IN_PROGRESS", "READY_FOR_REVIEW"],
+  READY_FOR_REVIEW: ["IN_PROGRESS", "BLOCKED", "VERIFIED"],
+  VERIFIED: [],
+};
+
 export class EAIOSOperatorWorkbench {
   constructor(rootEl) {
     this.root = rootEl;
@@ -1984,16 +2037,72 @@ export class EAIOSOperatorWorkbench {
   _renderRemediationTracking() {
     const items = Array.isArray(this.remediationTrackingItems) ? this.remediationTrackingItems : null;
     const selectedPlanId = (this.remediationPlanDetail && this.remediationPlanDetail.plan_id) || (this.governanceContext && this.governanceContext.planId) || null;
-    const filtered = items && selectedPlanId ? items.filter((t) => t.plan_id === selectedPlanId) : items;
-    const btn = `<button type="button" class="ow-btn" id="ow-remediation-track-load" data-testid="ow-remediation-track-load">Load Tracking</button>`;
+    const filterMode = this.remediationTrackingFilter || "ALL";
+    const planScoped = items && selectedPlanId ? items.filter((t) => t.plan_id === selectedPlanId) : items;
+    const enriched = planScoped ? planScoped.map((t) => ({ ...t, _due: computeRemediationOverdue(t) })) : null;
+    const filtered = enriched
+      ? enriched.filter((t) => {
+          if (filterMode === "OVERDUE") return t._due.overdue;
+          if (filterMode === "DUE_SOON") return t._due.deadline_status === "DUE_SOON" || t._due.deadline_status === "DUE_TODAY";
+          if (filterMode === "COMPLETED") return t._due.deadline_status === "COMPLETED";
+          return true;
+        })
+      : null;
+
+    const btn = `<button type="button" class="ow-btn" id="ow-remediation-track-load" data-testid="ow-remediation-track-load" ${this.remediationTrackingBusy ? "disabled" : ""}>Load Tracking</button>`;
+    const fb = this.remediationTrackingFeedback
+      ? `<div class="ow-banner ${this.remediationTrackingFeedback.ok ? "ow-banner-ok" : "ow-banner-err"}" data-testid="ow-track-feedback">${esc(this.remediationTrackingFeedback.message)}</div>`
+      : "";
+    const createForm = `<div class="ow-card" data-testid="ow-track-create-form" style="margin:8px 0;padding:8px;">
+      <strong>Initiate Tracking</strong>
+      <div style="display:flex;flex-wrap:wrap;gap:6px;margin-top:6px;">
+        <input type="text" id="ow-track-create-plan" placeholder="Plan ID" value="${esc(selectedPlanId || "")}" aria-label="Plan ID" />
+        <input type="date" id="ow-track-create-target" aria-label="Target Date" />
+        <input type="text" id="ow-track-create-notes" placeholder="Progress notes" aria-label="Progress notes" />
+        <button type="button" class="ow-btn ow-btn-primary" id="ow-track-create-submit" data-testid="ow-track-create-submit" ${this.remediationTrackingBusy ? "disabled" : ""}>Create Tracking</button>
+      </div>
+    </div>`;
+
     if (!items) {
-      return `<div class="ow-subsection" data-testid="ow-remediation-track-empty"><h3>Remediation Progress Tracking</h3>${btn}</div>`;
+      return `<div class="ow-subsection" data-testid="ow-remediation-track-empty"><h3>Remediation Progress Tracking</h3>${btn}${fb}${createForm}</div>`;
     }
+
+    const filterBar = `<div style="display:flex;flex-wrap:wrap;gap:6px;margin:8px 0;" data-testid="ow-track-filters">
+      ${["ALL", "OVERDUE", "DUE_SOON", "COMPLETED"].map((f) => `<button type="button" class="ow-btn ow-track-filter${filterMode === f ? " ow-btn-primary" : ""}" data-track-filter="${f}" data-testid="ow-track-filter-${f}">${f}</button>`).join("")}
+    </div>`;
+
+    const d = this.remediationTrackingDetail;
+    const dDue = d ? computeRemediationOverdue(d) : null;
+    const nextStates = d ? (TRACKING_TRANSITIONS[d.status] || []) : [];
+    const hist = Array.isArray(this.remediationTrackingHistory) ? this.remediationTrackingHistory : [];
+    const detailHtml = d
+      ? `<div class="ow-card" data-testid="ow-track-detail" style="margin-top:10px;padding:10px;">
+          <h4>Tracking Detail: <code>${esc(d.tracking_id)}</code></h4>
+          <div><strong>Plan:</strong> <code>${esc(d.plan_id)}</code> | <strong>Owner:</strong> ${esc(d.owner_id)} | <strong>Status:</strong> <span class="ow-badge">${esc(d.status)}</span></div>
+          <div><strong>Deadline:</strong> <span class="ow-badge" data-testid="ow-track-deadline-status">${esc(dDue.deadline_status)}</span>${dDue.overdue ? ` (${dDue.days_overdue}d overdue)` : dDue.days_remaining !== null ? ` (${dDue.days_remaining}d remaining)` : ""}${dDue.ageing_days !== null ? ` | <strong>Ageing:</strong> ${dDue.ageing_days}d` : ""}</div>
+          <div style="display:flex;flex-wrap:wrap;gap:6px;margin-top:8px;">
+            <input type="date" id="ow-track-edit-target" value="${esc(d.target_date || "")}" aria-label="Edit Target Date" />
+            <input type="text" id="ow-track-edit-notes" value="${esc(d.progress_notes || "")}" placeholder="Progress notes" aria-label="Edit Progress Notes" />
+            <button type="button" class="ow-btn" id="ow-track-edit-submit" data-testid="ow-track-edit-submit" ${this.remediationTrackingBusy ? "disabled" : ""}>Save Update</button>
+          </div>
+          ${nextStates.length ? `<div style="margin-top:8px;" data-testid="ow-track-transitions">
+            <input type="text" id="ow-track-transition-note" placeholder="Transition note / rationale" aria-label="Transition note" />
+            <input type="text" id="ow-track-transition-evidence" placeholder="Evidence ref (required for VERIFIED)" aria-label="Evidence ref" />
+            ${nextStates.map((st) => `<button type="button" class="ow-btn ow-track-transition" data-to-status="${st}" data-testid="ow-track-to-${st}" ${this.remediationTrackingBusy ? "disabled" : ""}>Transition → ${st}</button>`).join(" ")}
+          </div>` : `<div class="ow-muted" style="margin-top:6px;">Terminal state (${esc(d.status)})</div>`}
+          <h5 style="margin-top:10px;">Audit History (${hist.length})</h5>
+          <ul class="ow-list" data-testid="ow-track-history">
+            ${hist.length ? hist.map((h) => `<li><code>${esc(h.created_at)}</code> — ${esc(h.from_status || "NONE")} → <strong>${esc(h.to_status)}</strong> by ${esc(h.actor_id)}: ${esc(h.note)}</li>`).join("") : "<li>No history events.</li>"}
+          </ul>
+        </div>`
+      : "";
+
     return `<div class="ow-subsection" data-testid="ow-remediation-track-panel">
-      <h3>Remediation Progress Tracking (${filtered.length}${selectedPlanId ? ` for ${esc(selectedPlanId)}` : ""})</h3>${btn}
+      <h3>Remediation Progress Tracking (${filtered.length}${selectedPlanId ? ` for ${esc(selectedPlanId)}` : ""})</h3>${btn}${fb}${createForm}${filterBar}
       <ul class="ow-list" data-testid="ow-remediation-track-list">
-        ${filtered.length ? filtered.map((t) => `<li><strong>${esc(t.tracking_id)}</strong> — Plan: <code>${esc(t.plan_id)}</code> | Status: <span class="ow-badge">${esc(t.status)}</span> | Owner: ${esc(t.owner_id)}</li>`).join("") : "<li>No tracking records yet.</li>"}
+        ${filtered.length ? filtered.map((t) => `<li><strong>${esc(t.tracking_id)}</strong> — Plan: <code>${esc(t.plan_id)}</code> | Status: <span class="ow-badge">${esc(t.status)}</span> | <span class="ow-badge">${esc(t._due.deadline_status)}</span> | Owner: ${esc(t.owner_id)} <button type="button" class="ow-btn ow-track-inspect" data-tracking-id="${esc(t.tracking_id)}">Inspect</button></li>`).join("") : "<li>No tracking records match.</li>"}
       </ul>
+      ${detailHtml}
     </div>`;
   }
 
@@ -2027,20 +2136,155 @@ export class EAIOSOperatorWorkbench {
     const tbtn = this.root.querySelector("#ow-remediation-track-load");
     if (tbtn) {
       tbtn.addEventListener("click", async () => {
-        const res = await fetch(`${this.baseUrl}/api/v1/eaios/governance/remediation-tracking`, {
-          credentials: "include",
-          headers: { "X-Requested-With": "TPRM-Portal" },
-        });
-        if (res.ok) {
-          const data = await res.json();
-          this.remediationTrackingItems = data.items || [];
-          const activePlanId = (this.remediationPlanDetail && this.remediationPlanDetail.plan_id) || (this.governanceContext && this.governanceContext.planId) || null;
-          const match = activePlanId ? this.remediationTrackingItems.find((t) => t.plan_id === activePlanId) : null;
-          this.governanceContext = { ...(this.governanceContext || {}), trackingId: match ? match.tracking_id : null };
+        if (this.remediationTrackingBusy) return;
+        this.remediationTrackingBusy = true;
+        try {
+          const res = await fetch(`${this.baseUrl}/api/v1/eaios/governance/remediation-tracking`, {
+            credentials: "include",
+            headers: { "X-Requested-With": "TPRM-Portal" },
+          });
+          if (res.ok) {
+            const data = await res.json();
+            this.remediationTrackingItems = data.items || [];
+            const activePlanId = (this.remediationPlanDetail && this.remediationPlanDetail.plan_id) || (this.governanceContext && this.governanceContext.planId) || null;
+            const match = activePlanId ? this.remediationTrackingItems.find((t) => t.plan_id === activePlanId) : null;
+            this.governanceContext = { ...(this.governanceContext || {}), trackingId: match ? match.tracking_id : null };
+            this.remediationTrackingFeedback = null;
+          } else {
+            this.remediationTrackingFeedback = { ok: false, message: `Failed to load tracking (${res.status})` };
+          }
+        } finally {
+          this.remediationTrackingBusy = false;
+          this.render();
         }
-        this.render();
       });
     }
+    this.root.querySelectorAll(".ow-track-filter").forEach((el) => {
+      el.addEventListener("click", () => {
+        this.remediationTrackingFilter = el.getAttribute("data-track-filter") || "ALL";
+        this.render();
+      });
+    });
+    const cbtn = this.root.querySelector("#ow-track-create-submit");
+    if (cbtn) {
+      cbtn.addEventListener("click", async () => {
+        if (this.remediationTrackingBusy) return;
+        const planId = (this.root.querySelector("#ow-track-create-plan")?.value || "").trim();
+        const targetDate = (this.root.querySelector("#ow-track-create-target")?.value || "").trim() || null;
+        const progressNotes = (this.root.querySelector("#ow-track-create-notes")?.value || "").trim();
+        if (!planId) {
+          this.remediationTrackingFeedback = { ok: false, message: "Plan ID is required." };
+          this.render();
+          return;
+        }
+        this.remediationTrackingBusy = true;
+        try {
+          const res = await fetch(`${this.baseUrl}/api/v1/eaios/governance/remediation-tracking`, {
+            method: "POST",
+            credentials: "include",
+            headers: { "Content-Type": "application/json", "X-Requested-With": "TPRM-Portal" },
+            body: JSON.stringify({ plan_id: planId, target_date: targetDate, progress_notes: progressNotes }),
+          });
+          const data = await res.json().catch(() => ({}));
+          if (res.ok) {
+            this.remediationTrackingDetail = data;
+            this.governanceContext = { ...(this.governanceContext || {}), planId: data.plan_id, trackingId: data.tracking_id };
+            this.remediationTrackingFeedback = { ok: true, message: `Tracking ${data.tracking_id} created.` };
+          } else {
+            this.remediationTrackingFeedback = { ok: false, message: data.detail || `Create failed (${res.status})` };
+          }
+        } finally {
+          this.remediationTrackingBusy = false;
+          this.render();
+        }
+      });
+    }
+    this.root.querySelectorAll(".ow-track-inspect").forEach((el) => {
+      el.addEventListener("click", async () => {
+        if (this.remediationTrackingBusy) return;
+        const tid = el.getAttribute("data-tracking-id") || "";
+        if (!tid) return;
+        this.remediationTrackingBusy = true;
+        try {
+          const [rRec, rHist] = await Promise.all([
+            fetch(`${this.baseUrl}/api/v1/eaios/governance/remediation-tracking/${encodeURIComponent(tid)}`, { credentials: "include", headers: { "X-Requested-With": "TPRM-Portal" } }),
+            fetch(`${this.baseUrl}/api/v1/eaios/governance/remediation-tracking/${encodeURIComponent(tid)}/history`, { credentials: "include", headers: { "X-Requested-With": "TPRM-Portal" } }),
+          ]);
+          if (rRec.ok) {
+            this.remediationTrackingDetail = await rRec.json();
+            this.governanceContext = { ...(this.governanceContext || {}), trackingId: this.remediationTrackingDetail.tracking_id };
+          }
+          if (rHist.ok) {
+            const hData = await rHist.json();
+            this.remediationTrackingHistory = hData.history || [];
+          }
+        } finally {
+          this.remediationTrackingBusy = false;
+          this.render();
+        }
+      });
+    });
+    const ebtn = this.root.querySelector("#ow-track-edit-submit");
+    if (ebtn) {
+      ebtn.addEventListener("click", async () => {
+        if (this.remediationTrackingBusy || !this.remediationTrackingDetail) return;
+        const tid = this.remediationTrackingDetail.tracking_id;
+        const targetDate = (this.root.querySelector("#ow-track-edit-target")?.value || "").trim() || null;
+        const progressNotes = (this.root.querySelector("#ow-track-edit-notes")?.value || "").trim();
+        this.remediationTrackingBusy = true;
+        try {
+          const res = await fetch(`${this.baseUrl}/api/v1/eaios/governance/remediation-tracking/${encodeURIComponent(tid)}`, {
+            method: "PATCH",
+            credentials: "include",
+            headers: { "Content-Type": "application/json", "X-Requested-With": "TPRM-Portal" },
+            body: JSON.stringify({ target_date: targetDate, progress_notes: progressNotes }),
+          });
+          const data = await res.json().catch(() => ({}));
+          if (res.ok) {
+            this.remediationTrackingDetail = data;
+            this.remediationTrackingFeedback = { ok: true, message: "Tracking updated." };
+          } else {
+            this.remediationTrackingFeedback = { ok: false, message: data.detail || `Update failed (${res.status})` };
+          }
+        } finally {
+          this.remediationTrackingBusy = false;
+          this.render();
+        }
+      });
+    }
+    this.root.querySelectorAll(".ow-track-transition").forEach((el) => {
+      el.addEventListener("click", async () => {
+        if (this.remediationTrackingBusy || !this.remediationTrackingDetail) return;
+        const tid = this.remediationTrackingDetail.tracking_id;
+        const toStatus = el.getAttribute("data-to-status") || "";
+        const note = (this.root.querySelector("#ow-track-transition-note")?.value || "").trim();
+        const ev = (this.root.querySelector("#ow-track-transition-evidence")?.value || "").trim();
+        this.remediationTrackingBusy = true;
+        try {
+          const res = await fetch(`${this.baseUrl}/api/v1/eaios/governance/remediation-tracking/${encodeURIComponent(tid)}/transition`, {
+            method: "POST",
+            credentials: "include",
+            headers: { "Content-Type": "application/json", "X-Requested-With": "TPRM-Portal" },
+            body: JSON.stringify({
+              to_status: toStatus,
+              note,
+              evidence_refs: ev ? [ev] : [],
+              verification_rationale: toStatus === "VERIFIED" ? note : undefined,
+            }),
+          });
+          const data = await res.json().catch(() => ({}));
+          if (res.ok) {
+            this.remediationTrackingDetail = data;
+            this.remediationTrackingFeedback = { ok: true, message: `Transitioned to ${data.status}.` };
+          } else {
+            this.remediationTrackingFeedback = { ok: false, message: data.detail || `Transition rejected (${res.status})` };
+          }
+        } finally {
+          this.remediationTrackingBusy = false;
+          this.render();
+        }
+      });
+    });
   }
 }
 
