@@ -78,7 +78,7 @@ function resolveBaseUrl(options = {}) {
 }
 
 const OW_STYLES = `
-.ow-shell{font-family:var(--font-body,inherit);color:var(--text-primary);max-width:1440px;margin:0 auto}
+.ow-shell{font-family:var(--font-body,inherit);background:transparent;color:var(--text-primary);max-width:1440px;margin:0 auto}
 .ow-header{display:flex;flex-wrap:wrap;align-items:flex-start;justify-content:space-between;gap:12px;margin-bottom:16px}
 .ow-title{font-family:var(--font-headings,inherit);font-size:1.35rem;font-weight:800;margin:0}
 .ow-subtitle{color:var(--text-secondary);font-size:.85rem;margin:4px 0 0;line-height:1.45}
