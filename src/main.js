@@ -41,15 +41,6 @@ function bootstrapApp() {
   }
 
   // 4. Force first layout render & badge updates
-  const HASH_TO_TAB = {
-    '#operator-workbench': 'operator-workbench',
-    '#agentic-orchestration': 'manager-oro',
-  };
-  const _dlParams = new URLSearchParams(window.location.search);
-  const _dlTab = _dlParams.get('tab') || HASH_TO_TAB[window.location.hash] || (window.location.hash ? window.location.hash.slice(1) : '');
-  if (['manager-eaios', 'manager-oro', 'operator-workbench'].includes(_dlTab)) {
-    switchTab(_dlTab);
-  }
   if (typeof window.updateManagerInboxBadge === 'function') {
     window.updateManagerInboxBadge();
   }
@@ -121,6 +112,17 @@ function bootstrapApp() {
       bodyEl.innerHTML = `<span title="Admin session active (${rows.length} advisory)" style="display:inline-flex;align-items:center;gap:4px;">${adminIcon}<span>${rows.length}</span></span>`;
     }
   }).catch(() => {});
+
+  // 5. Apply supported initial route after persona/dashboard initialisation
+  const HASH_TO_TAB = {
+    '#operator-workbench': 'operator-workbench',
+    '#agentic-orchestration': 'manager-oro',
+  };
+  const _dlParams = new URLSearchParams(window.location.search);
+  const _dlTab = _dlParams.get('tab') || HASH_TO_TAB[window.location.hash] || (window.location.hash ? window.location.hash.slice(1) : '');
+  if (['manager-eaios', 'manager-oro', 'operator-workbench'].includes(_dlTab)) {
+    switchTab(_dlTab);
+  }
 }
 if (document.readyState === 'complete') {
   bootstrapApp();
