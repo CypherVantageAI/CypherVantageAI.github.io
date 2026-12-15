@@ -17,7 +17,10 @@ window.setPersona = setPersona;
 window.showModal = showModal;
 window.showPaneHelp = showPaneHelp;
 
-window.onload = function() {
+let _bootstrapped = false;
+function bootstrapApp() {
+  if (_bootstrapped) return;
+  _bootstrapped = true;
   console.log("🚀 Cypher Vantage Core Platform Bootstrap Initiated");
 
   // 1. Initialize DB State
@@ -118,7 +121,12 @@ window.onload = function() {
       bodyEl.innerHTML = `<span title="Admin session active (${rows.length} advisory)" style="display:inline-flex;align-items:center;gap:4px;">${adminIcon}<span>${rows.length}</span></span>`;
     }
   }).catch(() => {});
-};
+}
+if (document.readyState === 'complete') {
+  bootstrapApp();
+} else {
+  window.addEventListener('load', bootstrapApp, { once: true });
+}
 
 // Preserve allowlisted route hash across OIDC login redirects and restore on bootstrap
 (function initPostLoginRoutePreservation() {
