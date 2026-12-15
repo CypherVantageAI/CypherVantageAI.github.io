@@ -97,7 +97,7 @@ const OW_STYLES = `
 .ow-tab{flex:1 1 auto;min-height:36px;background:transparent;border:1px solid var(--border-subtle,var(--border-color));color:var(--text-secondary);border-radius:6px;padding:6px 10px;font-size:.78rem;font-weight:700;cursor:pointer}
 .ow-tab[aria-selected="true"]{border-color:var(--color-violet,#8b5cf6);color:var(--text-primary);background:rgba(139,92,246,.14)}
 .ow-tab .ow-count{display:inline-block;min-width:20px;margin-left:4px;padding:0 6px;border-radius:999px;background:rgba(148,163,184,.18);font-size:.7rem}
-.ow-search{width:100%;box-sizing:border-box;min-height:36px;background:rgba(0,0,0,.18);border:1px solid var(--border-subtle,var(--border-color));color:var(--text-primary);border-radius:6px;padding:6px 10px;font-size:.82rem;margin-bottom:10px}
+.ow-search{width:100%;box-sizing:border-box;min-height:36px;background:var(--bg-input,var(--bg-secondary));border:1px solid var(--border-subtle,var(--border-color));color:var(--text-primary);border-radius:6px;padding:6px 10px;font-size:.82rem;margin-bottom:10px}
 .ow-list{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:6px;max-height:62vh;overflow:auto}
 .ow-item{width:100%;text-align:left;background:transparent;border:1px solid var(--border-subtle,var(--border-color));border-radius:8px;padding:10px 12px;color:var(--text-primary);cursor:pointer;display:flex;flex-direction:column;gap:4px;font:inherit}
 .ow-item:hover{background:var(--bg-card-hover)}
@@ -116,7 +116,7 @@ const OW_STYLES = `
 .ow-dl dt{color:var(--text-secondary);font-weight:600}
 .ow-dl dd{margin:0;overflow-wrap:anywhere}
 .ow-section-h{font-size:.85rem;font-weight:800;margin:18px 0 8px}
-.ow-pre{background:rgba(0,0,0,.25);border:1px solid var(--border-subtle,var(--border-color));border-radius:8px;padding:12px;font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;font-size:.76rem;line-height:1.5;white-space:pre-wrap;word-break:break-word;max-height:320px;overflow:auto;margin:0;color:var(--text-primary)}
+.ow-pre{background:var(--bg-secondary,rgba(148,163,184,.12));border:1px solid var(--border-subtle,var(--border-color));border-radius:8px;padding:12px;font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;font-size:.76rem;line-height:1.5;white-space:pre-wrap;word-break:break-word;max-height:320px;overflow:auto;margin:0;color:var(--text-primary)}
 .ow-actions{display:flex;flex-wrap:wrap;gap:10px;align-items:center;margin-top:6px}
 .ow-btn{min-height:40px;padding:8px 16px;border-radius:8px;font-weight:700;font-size:.85rem;cursor:pointer;border:1px solid transparent}
 .ow-btn:disabled{opacity:.45;cursor:not-allowed}
