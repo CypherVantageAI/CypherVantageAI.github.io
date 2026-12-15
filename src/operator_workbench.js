@@ -669,7 +669,7 @@ export class EAIOSOperatorWorkbench {
     } else if (this.sessionState === "unknown") {
       identity = `<div class="ow-identity" role="status"><span class="ow-muted">Verifying session…</span></div>`;
     } else {
-      identity = `<div class="ow-identity"><span class="badge badge-warning">Not signed in</span></div>`;
+      identity = "";
     }
     return `<header class="ow-header">
       <div>

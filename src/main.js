@@ -130,6 +130,9 @@ window.onload = function() {
     if (saved && ALLOWED.has(saved) && !window.location.hash) {
       sessionStorage.removeItem('eaios_post_login_hash');
       window.location.hash = saved;
+      if (typeof window.switchTab === 'function') {
+        window.switchTab(saved.slice(1));
+      }
     }
   } catch (_) {}
 })();
