@@ -130,11 +130,19 @@ window.onload = function() {
     if (saved && ALLOWED.has(saved) && !window.location.hash) {
       sessionStorage.removeItem('eaios_post_login_hash');
       window.location.hash = saved;
-      if (typeof window.switchTab === 'function') {
-        window.switchTab(saved.slice(1));
-      }
     }
   } catch (_) {}
+  const activateInitialHash = () => {
+    const h = window.location.hash;
+    if ((h === '#operator-workbench' || h === '#agentic-orchestration') && typeof window.switchTab === 'function') {
+      window.switchTab(h.slice(1));
+    }
+  };
+  if (document.readyState === 'loading') {
+    document.addEventListener('DOMContentLoaded', activateInitialHash, { once: true });
+  } else {
+    activateInitialHash();
+  }
 })();
 
 // Shared authoritative session refresh (/api/v1/auth/me) deduplicated across tabs/workspaces
