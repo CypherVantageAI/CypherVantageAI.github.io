@@ -123,6 +123,9 @@ const OW_STYLES = `
 .ow-btn-approve{background:var(--color-success,#10b981);color:#04130d}
 .ow-btn-reject{background:transparent;border-color:var(--color-danger,#ef4444);color:var(--color-danger,#ef4444)}
 .ow-btn-ghost{background:transparent;border-color:var(--border-subtle,var(--border-color));color:var(--text-primary)}
+.ow-details{margin-top:8px;border:1px solid var(--border-subtle,var(--border-color));border-radius:6px;padding:6px 10px;background:transparent}
+.ow-details-summary{cursor:pointer;font-size:.78rem;font-weight:700;color:var(--text-secondary);list-style:none}
+.ow-details-summary:focus-visible{outline:2px solid var(--color-violet,#8b5cf6);outline-offset:2px}
 .ow-btn:focus-visible,.ow-item:focus-visible,.ow-tab:focus-visible,.ow-search:focus-visible{outline:2px solid var(--border-color-focus,#8b5cf6);outline-offset:2px}
 .ow-table-wrap{overflow-x:auto}
 .ow-table{width:100%;border-collapse:collapse;font-size:.78rem}

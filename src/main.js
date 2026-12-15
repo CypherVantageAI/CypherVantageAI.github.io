@@ -108,13 +108,57 @@ window.onload = function() {
     const bodyEl = panel.querySelector('#ewiq-delegated-body');
     const adminIcon = '<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="display:block;"><rect x="3" y="11" width="18" height="11" rx="2" ry="2"></rect><path d="M7 11V7a5 5 0 0 1 10 0v4"></path></svg>';
     if (wb.delegatedError) {
-      const returnTo = encodeURIComponent(`${window.location.origin}${window.location.pathname}#operator-workbench`);
+      const returnTo = encodeURIComponent(`${window.location.origin}${window.location.pathname}${window.location.hash || '#operator-workbench'}`);
       bodyEl.innerHTML = `<a href="${wb.baseUrl}/api/v1/auth/login?return_to=${returnTo}" aria-label="Admin Sign In" title="Admin Sign In (Keycloak / BFF)" style="display:inline-flex;align-items:center;min-width:24px;min-height:24px;justify-content:center;color:var(--text-secondary, inherit);opacity:0.75;text-decoration:none;">${adminIcon}</a>`;
     } else {
       bodyEl.innerHTML = `<span title="Admin session active (${rows.length} advisory)" style="display:inline-flex;align-items:center;gap:4px;">${adminIcon}<span>${rows.length}</span></span>`;
     }
   }).catch(() => {});
 };
+
+// Preserve allowlisted route hash across OIDC login redirects and restore on bootstrap
+(function initPostLoginRoutePreservation() {
+  const ALLOWED = new Set(['#operator-workbench', '#agentic-orchestration', '#overview']);
+  document.addEventListener('click', (e) => {
+    const a = e.target && e.target.closest ? e.target.closest('a[href*="/api/v1/auth/login"]') : null;
+    if (a && ALLOWED.has(window.location.hash)) {
+      try { sessionStorage.setItem('eaios_post_login_hash', window.location.hash); } catch (_) {}
+    }
+  });
+  try {
+    const saved = sessionStorage.getItem('eaios_post_login_hash');
+    if (saved && ALLOWED.has(saved) && !window.location.hash) {
+      sessionStorage.removeItem('eaios_post_login_hash');
+      window.location.hash = saved;
+    }
+  } catch (_) {}
+})();
+
+// Shared authoritative session refresh (/api/v1/auth/me) deduplicated across tabs/workspaces
+let _inFlightAuthRefresh = null;
+window.refreshAuthSession = async function refreshAuthSession() {
+  if (_inFlightAuthRefresh) return _inFlightAuthRefresh;
+  _inFlightAuthRefresh = (async () => {
+    try {
+      const res = await fetch('/api/v1/auth/me', { credentials: 'include' });
+      const data = res.ok ? await res.json() : null;
+      if (window.__EAIOS_OW_INSTANCE__ && typeof window.__EAIOS_OW_INSTANCE__.checkSession === 'function') {
+        await window.__EAIOS_OW_INSTANCE__.checkSession();
+      }
+      return data;
+    } catch (_) {
+      return null;
+    } finally {
+      _inFlightAuthRefresh = null;
+    }
+  })();
+  return _inFlightAuthRefresh;
+};
+window.addEventListener('hashchange', () => {
+  if (window.location.hash === '#operator-workbench' || window.location.hash === '#agentic-orchestration') {
+    window.refreshAuthSession();
+  }
+});
 
 // Cookie Helper functions
 function setCookie(name, value, days = 365) {
