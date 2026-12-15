@@ -4271,9 +4271,9 @@ body.light-mode #eaios-corr-modal h3 {
 }
 
 .ow-shell {
-  color: var(--ow-text);
-  background: var(--ow-bg);
-  border: 1px solid var(--ow-border);
+  color: var(--text-primary, var(--ow-text));
+  background: transparent;
+  border: 1px solid var(--border-subtle, var(--ow-border));
   border-radius: var(--ow-radius);
   padding: 16px;
 }
