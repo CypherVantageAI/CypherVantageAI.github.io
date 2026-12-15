@@ -132,16 +132,24 @@ window.onload = function() {
       window.location.hash = saved;
     }
   } catch (_) {}
+  const HASH_TO_TAB = {
+    '#operator-workbench': 'operator-workbench',
+    '#agentic-orchestration': 'manager-oro',
+  };
+  let initialActivated = false;
   const activateInitialHash = () => {
-    const h = window.location.hash;
-    if ((h === '#operator-workbench' || h === '#agentic-orchestration') && typeof window.switchTab === 'function') {
-      window.switchTab(h.slice(1));
+    if (initialActivated) return;
+    const tabId = HASH_TO_TAB[window.location.hash];
+    if (tabId && typeof window.switchTab === 'function') {
+      initialActivated = true;
+      window.switchTab(tabId);
     }
   };
+  const scheduleInitialActivation = () => queueMicrotask(activateInitialHash);
   if (document.readyState === 'loading') {
-    document.addEventListener('DOMContentLoaded', activateInitialHash, { once: true });
+    document.addEventListener('DOMContentLoaded', scheduleInitialActivation, { once: true });
   } else {
-    activateInitialHash();
+    scheduleInitialActivation();
   }
 })();
 
