@@ -421,6 +421,18 @@ function ensureEaiosAndOroMounted() {
 
 export function renderEaiosModule(targetId = 'view-manager-eaios') {
   ensureEaiosAndOroMounted();
+  const container = document.getElementById(targetId) || document.getElementById('view-manager-eaios');
+  if (container && !document.getElementById('eaios-control-tower-cta')) {
+    const cta = document.createElement('a');
+    cta.id = 'eaios-control-tower-cta';
+    cta.href = 'https://cyphervantageai.duckdns.org/workbench/#operator-workbench';
+    cta.target = '_blank';
+    cta.rel = 'noopener noreferrer';
+    cta.setAttribute('aria-label', 'EAIOS CONTROL TOWER — Open the live operator experience');
+    cta.style.cssText = 'display:inline-flex;flex-direction:column;align-items:flex-start;margin:16px 24px 0;background:rgba(139,92,246,0.18);color:#f8fafc;border:1px solid rgba(139,92,246,0.55);border-radius:8px;padding:8px 14px;text-decoration:none;white-space:nowrap;';
+    cta.innerHTML = '<span style="font-size:0.82rem;font-weight:800;letter-spacing:0.04em;">EAIOS CONTROL TOWER</span><span style="font-size:0.72rem;color:#cbd5e1;">Open the live operator experience</span>';
+    container.appendChild(cta);
+  }
 
   if (simManager && renderer) {
     renderer.render(simManager.getCurrentNodes(), simManager.nodeStates, simManager.selectedNodeId);

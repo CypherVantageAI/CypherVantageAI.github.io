@@ -616,9 +616,15 @@
             <h3 style="margin: 0 0 6px 0; font-size: 1.05rem; color: #f8fafc;">See EAIOS in action</h3>
             <p style="margin: 0; font-size: 0.88rem; color: #94a3b8; line-height: 1.5;">Watch a guided demonstration of the Enterprise AI Operating System, its architecture, enterprise integration and human-controlled agentic workflows.</p>
           </div>
-          <button type="button" id="eaios-arch-demo-btn" onclick="window.openEaiosDemoModal(this)" style="background: linear-gradient(135deg, #06b6d4 0%, #8b5cf6 100%); color: #ffffff; border: none; border-radius: 8px; padding: 10px 16px; font-size: 0.85rem; font-weight: 600; cursor: pointer; font-family: inherit; white-space: nowrap;">
-            ▶ Watch the narrated platform demo
-          </button>
+          <div style="display:flex;flex-wrap:wrap;gap:10px;align-items:center;">
+            <a id="eaios-control-tower-cta" href="https://cyphervantageai.duckdns.org/workbench/#operator-workbench" target="_blank" rel="noopener noreferrer" aria-label="EAIOS CONTROL TOWER — Open the live operator experience" style="display:inline-flex;flex-direction:column;align-items:flex-start;background:rgba(139,92,246,0.18);color:#f8fafc;border:1px solid rgba(139,92,246,0.55);border-radius:8px;padding:8px 14px;text-decoration:none;white-space:nowrap;">
+              <span style="font-size:0.82rem;font-weight:800;letter-spacing:0.04em;">EAIOS CONTROL TOWER</span>
+              <span style="font-size:0.72rem;color:#cbd5e1;">Open the live operator experience</span>
+            </a>
+            <button type="button" id="eaios-arch-demo-btn" onclick="window.openEaiosDemoModal(this)" style="background: linear-gradient(135deg, #06b6d4 0%, #8b5cf6 100%); color: #ffffff; border: none; border-radius: 8px; padding: 10px 16px; font-size: 0.85rem; font-weight: 600; cursor: pointer; font-family: inherit; white-space: nowrap;">
+              ▶ Watch the narrated platform demo
+            </button>
+          </div>
         </div>
         <!-- Populated dynamically by eaios-view.js -->
         <div id="eaios-identity-architecture" class="eaios-identity-section" aria-labelledby="eaios-identity-heading">
