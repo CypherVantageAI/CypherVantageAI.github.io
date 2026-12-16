@@ -671,10 +671,10 @@ export class EAIOSOperatorWorkbench {
     } else {
       identity = "";
     }
-    return `<header class="ow-header">
+    return `<header class="ow-header" data-testid="ow-product-header">
       <div>
-        <h2 class="ow-title">${this.sessionState === "authenticated" ? 'EAIOS CONTROL TOWER' : 'Four-Eyes Approval Queue'}</h2>
-        <p class="ow-subtitle">Review agent recommendations and record an independent human decision. A recommendation is never an action — <strong>RECOMMENDATION != ACTION</strong>.</p>
+        <h2 class="ow-title" data-testid="ow-product-heading">EAIOS CONTROL TOWER</h2>
+        <p class="ow-subtitle">Enterprise Agentic AI Orchestration, Governance and Operational Oversight.</p>
       </div>
       ${identity}
     </header>`;
