@@ -10,7 +10,7 @@ import '../app.js';
 
 import { showModal } from './components/ui.js';
 import { showPaneHelp } from './modules/contextualhelp.js';
-import { renderEaiosModule } from './eaios/eaios-view.js?v=2.8.0';
+import { renderEaiosModule } from './eaios/eaios-view.js?v=2.8.1';
 
 // Bind routing controls to window for inline HTML onclick triggers
 window.switchTab = (tabId, ...rest) => {
@@ -100,7 +100,7 @@ function bootstrapApp() {
   });
 
   // 9. Mount Delegated Advisory Executions pill in top-nav (EWIQ-130/134)
-  import('./operator_workbench.js?v=1.0.0').then(async ({ EAIOSOperatorWorkbench }) => {
+  import('./operator_workbench.js?v=1.0.1').then(async ({ EAIOSOperatorWorkbench }) => {
     const themeBtn = document.getElementById('btn-theme-toggle');
     const host = (themeBtn && themeBtn.parentElement) || document.querySelector('header') || document.body;
     const panel = document.createElement('div');

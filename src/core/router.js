@@ -14,7 +14,7 @@ import { renderReportsModule } from '../modules/reports.js?v=2.7.0';
 import { renderAiGovernanceModule } from '../modules/aigovernance.js?v=2.7.0';
 import { renderAnalystModule } from '../modules/analyst.js?v=2.7.0';
 import { renderCommandCentre } from '../modules/commandcentre.js?v=2.7.0';
-import { renderEaiosModule, renderOroShowcase } from '../eaios/eaios-view.js?v=2.8.0';
+import { renderEaiosModule, renderOroShowcase } from '../eaios/eaios-view.js?v=2.8.1';
 
 
 export function switchTab(tabId) {
@@ -45,7 +45,7 @@ export function switchTab(tabId) {
     const navWb = document.getElementById('nav-operator-workbench');
     if (navWb) navWb.classList.add('active');
     const mountTarget = document.getElementById('operator-workbench-root') || wbEl;
-    import('../operator_workbench.js?v=1.0.0').then(({ EAIOSOperatorWorkbench }) => {
+    import('../operator_workbench.js?v=1.0.1').then(({ EAIOSOperatorWorkbench }) => {
       if (!window.__eaiosWorkbench) {
         window.__eaiosWorkbench = new EAIOSOperatorWorkbench(mountTarget);
       }
