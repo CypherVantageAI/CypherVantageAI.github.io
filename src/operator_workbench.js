@@ -701,22 +701,23 @@ export class EAIOSOperatorWorkbench {
       <button type="button" class="ow-btn ow-btn-ghost" data-ow="retry-session">I've signed in — refresh</button></div>
       <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:12px;border-top:1px solid var(--border-subtle,var(--border-color));padding-top:14px;">
         <div class="ow-guard">
-          <span class="ow-tag ow-tag-live">Available Now</span><strong>Current Operator Capabilities</strong>
+          <span class="ow-tag ow-tag-live">CONTROLLED PILOT</span><strong>Available Capabilities</strong>
           <ul style="margin:6px 0 0;padding-left:18px;color:var(--text-secondary);">
-            <li><strong>Four-Eyes Approval Queue:</strong> Review pending, approved, and rejected ORO recommendations.</li>
-            <li><strong>Evidence &amp; Audit History:</strong> Inspect structured evidence snapshots and immutable decision history.</li>
-            <li><strong>Fail-Closed Guardrails:</strong> Recommender self-approval blocked (HTTP 403); <code>action_executed=false</code> &amp; <code>EAIOS_EXTERNAL_DISPATCH=0</code>.</li>
+            <li><strong>Four-Eyes Approval Queue:</strong> Review pending, approved and rejected Operational Resilience Orchestration (ORO) recommendations.</li>
+            <li><strong>Evidence &amp; Audit History:</strong> Inspect structured governance evidence and decision history.</li>
+            <li><strong>Fail-Closed Guardrails:</strong> Independent approval enforcement, tenant isolation and non-executing recommendations.</li>
           </ul>
         </div>
         <div class="ow-guard">
-          <span class="ow-tag ow-tag-policy">Roadmap</span><strong>Proposed Power-User &amp; Admin Capabilities</strong>
+          <span class="ow-tag ow-tag-policy">ROLE- AND DEPLOYMENT-GATED</span><strong>Additional Platform Capabilities</strong>
           <ul style="margin:6px 0 0;padding-left:18px;color:var(--text-secondary);">
-            <li><strong>Agent Onboarding &amp; Offboarding:</strong> Register OpenAPI agents, bind <code>(tenant_id, workload_id)</code> &amp; mTLS <code>cnf.x5t#S256</code>, suspend or retire.</li>
-            <li><strong>Orchestration Run Monitor:</strong> Track multi-agent workflows, <code>DEGRADED_PARTIAL</code> steps, and correlation IDs.</li>
-            <li><strong>Governance &amp; RLS Console:</strong> Inspect <code>eaios_app_role</code> posture and export redacted audit trails.</li>
+            <li><strong>Agent Lifecycle Management:</strong> Register, manage, suspend and retire enterprise agents through authorised interfaces.</li>
+            <li><strong>Orchestration &amp; Operational Monitoring:</strong> Coordinate event-driven workflows and inspect execution state, workflow progress and operational telemetry. Execution remains subject to deployment controls.</li>
+            <li><strong>Governance Administration:</strong> Manage policy governance, agent trust, governance assessments, evidence lineage and remediation planning.</li>
           </ul>
         </div>
       </div>
+      <p class="ow-muted" style="margin:12px 0 0;font-size:.82rem;">Capabilities depend on deployment configuration, operator permissions and operational readiness. EAIOS is currently a Controlled Enterprise Pilot, not generally available (GA). External execution is disabled in this deployment (<code>EAIOS_EXTERNAL_DISPATCH=0</code>).</p>
     </div>`;
   }
 
