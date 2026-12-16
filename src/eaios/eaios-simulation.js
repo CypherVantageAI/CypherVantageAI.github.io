@@ -18,7 +18,15 @@ export function getShowcaseRecommendationEndpoint(origin = (typeof window !== 'u
   if (origin === 'https://cyphervantageai.github.io') {
     return '/api/v1/showcase/oro/demo-recommendation';
   }
-  return '/api/v1/showcase/oro/recommendation';
+  if (
+    origin === 'https://cyphervantageai-staging.duckdns.org' ||
+    origin === 'https://cyphervantageai.duckdns.org' ||
+    origin.startsWith('http://127.0.0.1:') ||
+    origin.startsWith('http://localhost:')
+  ) {
+    return '/api/v1/showcase/oro/recommendation';
+  }
+  throw new Error(`Untrusted origin for showcase recommendation: ${origin}`);
 }
 
 export class EaiosSimulationManager {
