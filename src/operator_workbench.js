@@ -1247,7 +1247,10 @@ export class EAIOSOperatorWorkbench {
       const flash = this.flash ? `<div class="ow-banner ow-banner-${this.flash.type}" role="alert" data-testid="ow-flash">${this.flash.html}</div>` : "";
       main = `${flash}${this._renderSignIn()}`;
     }
-    this.root.innerHTML = `<div class="ow-shell" data-testid="ow-shell">${this._renderHeader()}${this._renderDiagnostics()}${this._renderGuardrails()}${this._renderWorkspaceNav()}${main}${this._renderModal()}</div>`;
+    const isAuth = this.sessionState === "authenticated";
+    this.root.innerHTML = isAuth
+      ? `<div class="ow-shell" data-testid="ow-shell">${this._renderHeader()}${this._renderDiagnostics()}${this._renderGuardrails()}${this._renderWorkspaceNav()}${main}${this._renderModal()}</div>`
+      : `<div class="ow-shell" data-testid="ow-shell">${this._renderHeader()}${main}${this._renderDiagnostics()}${this._renderGuardrails()}${this._renderWorkspaceNav()}${this._renderModal()}</div>`;
     const exportBtn = this.root.querySelector("#ow-export-submit");
     if (exportBtn) {
       exportBtn.addEventListener("click", () => this._handleGovernanceExport());
