@@ -10,9 +10,16 @@ import '../app.js';
 
 import { showModal } from './components/ui.js';
 import { showPaneHelp } from './modules/contextualhelp.js';
+import { renderEaiosModule } from './eaios/eaios-view.js?v=2.8.0';
 
 // Bind routing controls to window for inline HTML onclick triggers
-window.switchTab = switchTab;
+window.switchTab = (tabId, ...rest) => {
+  const result = switchTab(tabId, ...rest);
+  if (tabId === 'manager-eaios') {
+    renderEaiosModule('view-manager-eaios');
+  }
+  return result;
+};
 window.setPersona = setPersona;
 window.showModal = showModal;
 window.showPaneHelp = showPaneHelp;
