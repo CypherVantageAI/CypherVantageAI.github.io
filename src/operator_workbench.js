@@ -673,7 +673,7 @@ export class EAIOSOperatorWorkbench {
     }
     return `<header class="ow-header">
       <div>
-        <h2 class="ow-title">${this.session && this.session.authenticated ? 'EAIOS CONTROL TOWER' : 'Four-Eyes Approval Queue'}</h2>
+        <h2 class="ow-title">${this.sessionState === "authenticated" ? 'EAIOS CONTROL TOWER' : 'Four-Eyes Approval Queue'}</h2>
         <p class="ow-subtitle">Review agent recommendations and record an independent human decision. A recommendation is never an action — <strong>RECOMMENDATION != ACTION</strong>.</p>
       </div>
       ${identity}

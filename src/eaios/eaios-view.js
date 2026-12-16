@@ -423,15 +423,82 @@ export function renderEaiosModule(targetId = 'view-manager-eaios') {
   ensureEaiosAndOroMounted();
   const container = document.getElementById(targetId) || document.getElementById('view-manager-eaios');
   if (container && !document.getElementById('eaios-control-tower-cta')) {
+    const group = document.createElement('div');
+    group.id = 'eaios-control-tower-cta-group';
+    group.style.cssText = 'display:inline-flex;align-items:center;gap:10px;margin:16px 24px 0;flex-wrap:wrap;';
+
     const cta = document.createElement('a');
     cta.id = 'eaios-control-tower-cta';
     cta.href = 'https://cyphervantageai.duckdns.org/workbench/#operator-workbench';
     cta.target = '_blank';
     cta.rel = 'noopener noreferrer';
     cta.setAttribute('aria-label', 'EAIOS CONTROL TOWER — Open the live operator experience');
-    cta.style.cssText = 'display:inline-flex;flex-direction:column;align-items:flex-start;margin:16px 24px 0;background:rgba(139,92,246,0.18);color:#f8fafc;border:1px solid rgba(139,92,246,0.55);border-radius:8px;padding:8px 14px;text-decoration:none;white-space:nowrap;';
+    cta.style.cssText = 'display:inline-flex;flex-direction:column;align-items:flex-start;background:rgba(139,92,246,0.18);color:#f8fafc;border:1px solid rgba(139,92,246,0.55);border-radius:8px;padding:8px 14px;text-decoration:none;white-space:nowrap;';
     cta.innerHTML = '<span style="font-size:0.82rem;font-weight:800;letter-spacing:0.04em;">EAIOS CONTROL TOWER</span><span style="font-size:0.72rem;color:#cbd5e1;">Open the live operator experience</span>';
-    container.appendChild(cta);
+
+    const infoBtn = document.createElement('button');
+    infoBtn.type = 'button';
+    infoBtn.id = 'eaios-control-tower-info-btn';
+    infoBtn.setAttribute('aria-label', 'About EAIOS CONTROL TOWER');
+    infoBtn.title = 'About EAIOS CONTROL TOWER';
+    infoBtn.setAttribute('aria-haspopup', 'dialog');
+    infoBtn.setAttribute('aria-controls', 'eaios-control-tower-info-dialog');
+    infoBtn.style.cssText = 'display:inline-flex;align-items:center;justify-content:center;width:36px;height:36px;border-radius:999px;border:1px solid rgba(139,92,246,0.55);background:rgba(15,23,42,0.75);color:#e2e8f0;font-size:0.95rem;font-weight:700;cursor:pointer;';
+    infoBtn.textContent = 'i';
+
+    const openDialog = () => {
+      let dialog = document.getElementById('eaios-control-tower-info-dialog');
+      if (!dialog) {
+        dialog = document.createElement('div');
+        dialog.id = 'eaios-control-tower-info-dialog';
+        dialog.setAttribute('role', 'dialog');
+        dialog.setAttribute('aria-modal', 'true');
+        dialog.setAttribute('aria-labelledby', 'eaios-control-tower-info-title');
+        dialog.style.cssText = 'position:fixed;inset:0;z-index:9999;display:flex;align-items:center;justify-content:center;padding:16px;background:rgba(2,6,23,0.78);';
+        dialog.innerHTML = `
+          <div style="width:100%;max-width:min(640px,calc(100vw - 32px));max-height:85vh;overflow-y:auto;background:#0f172a;color:#f8fafc;border:1px solid rgba(139,92,246,0.45);border-radius:12px;padding:24px;box-shadow:0 20px 50px rgba(0,0,0,0.5);">
+            <div style="display:flex;align-items:center;justify-content:space-between;gap:12px;margin-bottom:14px;">
+              <h2 id="eaios-control-tower-info-title" style="margin:0;font-size:1.15rem;font-weight:800;letter-spacing:0.02em;">About EAIOS CONTROL TOWER</h2>
+              <button type="button" id="eaios-control-tower-info-close" aria-label="Close About EAIOS CONTROL TOWER" style="background:transparent;border:1px solid rgba(148,163,184,0.35);color:#e2e8f0;border-radius:8px;padding:4px 10px;cursor:pointer;font-size:0.9rem;">Close</button>
+            </div>
+            <p style="margin:0 0 14px;line-height:1.55;color:#cbd5e1;font-size:0.92rem;">The EAIOS Control Tower is the operational interface for enterprise agentic AI orchestration, governance and oversight. It provides a unified environment to coordinate enterprise AI agents, manage workflows and maintain visibility and accountability across governed AI operations.</p>
+            <ol style="margin:0 0 14px;padding-left:20px;line-height:1.55;color:#e2e8f0;font-size:0.9rem;">
+              <li style="margin-bottom:8px;"><strong>Agent and Workflow Orchestration</strong> — Agent registry and lifecycle management, workflow coordination and event-driven orchestration.</li>
+              <li style="margin-bottom:8px;"><strong>Governance and Policy Control</strong> — Policy governance, agent trust assessments, governance decisions and independent approval controls.</li>
+              <li style="margin-bottom:8px;"><strong>Operational Intelligence</strong> — Agent observability, governance intelligence, readiness assessments and operational visibility.</li>
+              <li><strong>Evidence and Accountability</strong> — Governance evidence, decision traceability, evidence lineage and remediation planning.</li>
+            </ol>
+            <p style="margin:0;line-height:1.5;color:#94a3b8;font-size:0.84rem;border-top:1px solid rgba(148,163,184,0.2);padding-top:12px;">Available capabilities depend on deployment configuration, authorisation and operational readiness. EAIOS is a controlled enterprise pilot, not a generally available production service.</p>
+          </div>
+        `;
+        document.body.appendChild(dialog);
+        const closeBtn = document.getElementById('eaios-control-tower-info-close');
+        const closeDialog = () => {
+          dialog.style.display = 'none';
+          document.removeEventListener('keydown', onKeyDown);
+          infoBtn.focus();
+        };
+        const onKeyDown = (ev) => {
+          if (ev.key === 'Escape') {
+            closeDialog();
+          }
+        };
+        dialog._onKeyDown = onKeyDown;
+        closeBtn.addEventListener('click', closeDialog);
+        dialog.addEventListener('click', (ev) => {
+          if (ev.target === dialog) closeDialog();
+        });
+      }
+      dialog.style.display = 'flex';
+      document.addEventListener('keydown', dialog._onKeyDown);
+      const closeBtn = document.getElementById('eaios-control-tower-info-close');
+      if (closeBtn) closeBtn.focus();
+    };
+
+    infoBtn.addEventListener('click', openDialog);
+    group.appendChild(cta);
+    group.appendChild(infoBtn);
+    container.appendChild(group);
   }
 
   if (simManager && renderer) {
