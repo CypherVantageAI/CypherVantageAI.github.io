@@ -433,8 +433,8 @@ export function renderEaiosModule(targetId = 'view-manager-eaios') {
     cta.target = '_blank';
     cta.rel = 'noopener noreferrer';
     cta.setAttribute('aria-label', 'EAIOS CONTROL TOWER — Open the live operator experience');
-    cta.style.cssText = 'display:inline-flex;flex-direction:column;align-items:flex-start;background:rgba(139,92,246,0.18);color:#f8fafc;border:1px solid rgba(139,92,246,0.55);border-radius:8px;padding:8px 14px;text-decoration:none;white-space:nowrap;';
-    cta.innerHTML = '<span style="font-size:0.82rem;font-weight:800;letter-spacing:0.04em;">EAIOS CONTROL TOWER</span><span style="font-size:0.72rem;color:#cbd5e1;">Open the live operator experience</span>';
+    cta.style.cssText = 'display:inline-flex;flex-direction:column;align-items:flex-start;background:linear-gradient(135deg,#6d28d9,#4f46e5);color:#ffffff;border:1px solid rgba(109,40,217,0.85);border-radius:8px;padding:8px 14px;text-decoration:none;white-space:nowrap;box-shadow:0 4px 12px rgba(79,70,229,0.28);';
+    cta.innerHTML = '<span style="font-size:0.82rem;font-weight:800;letter-spacing:0.04em;color:#ffffff;">EAIOS CONTROL TOWER</span><span style="font-size:0.72rem;color:#e0e7ff;">Open the live operator experience</span>';
 
     const infoBtn = document.createElement('button');
     infoBtn.type = 'button';
@@ -498,7 +498,7 @@ export function renderEaiosModule(targetId = 'view-manager-eaios') {
     infoBtn.addEventListener('click', openDialog);
     group.appendChild(cta);
     group.appendChild(infoBtn);
-    container.appendChild(group);
+    container.prepend(group);
   }
 
   if (simManager && renderer) {
