@@ -29,6 +29,19 @@ export function getShowcaseRecommendationEndpoint(origin = (typeof window !== 'u
   throw new Error(`Untrusted origin for showcase recommendation: ${origin}`);
 }
 
+export function buildShowcaseRecommendationPayload(endpoint, scenario, nodeId = 'node_4_resilience_recommendation', fallbackPayload = null) {
+  if (endpoint === '/api/v1/eaios/oro/demo-recommendation') {
+    const out = {
+      scenario_id: String(scenario?.id || 'scenario_oro').slice(0, 64),
+      node_id: String(nodeId || 'node_4_resilience_recommendation').slice(0, 64),
+    };
+    if (scenario?.template_id) out.template_id = String(scenario.template_id).slice(0, 64);
+    if (scenario?.title) out.summary = String(scenario.title).slice(0, 512);
+    return out;
+  }
+  return scenario?.backendPayload || fallbackPayload;
+}
+
 export class EaiosSimulationManager {
   constructor(renderer, auditLogElement, onStateChange = null) {
     this.renderer = renderer;
@@ -1098,7 +1111,8 @@ Please refresh your bearer token.`);
     this._render();
 
     // Query Live Bounded Backend
-    const backendUrl = `${EAIOS_BACKEND_CONFIG.baseUrl}${getShowcaseRecommendationEndpoint()}`;
+    const endpointPath = getShowcaseRecommendationEndpoint();
+    const backendUrl = `${EAIOS_BACKEND_CONFIG.baseUrl}${endpointPath}`;
     let liveBackendSuccess = false;
     let liveAssessment = null;
 
@@ -1110,7 +1124,7 @@ Please refresh your bearer token.`);
     this._render();
 
     // Resolve payload dynamically from the active scenario
-    const payloadToSend = scenario?.backendPayload || {
+    const payloadToSend = buildShowcaseRecommendationPayload(endpointPath, scenario, node4Id, {
       incident_id: "INC-2026-CLOUD-9941",
       provider_name: "ApexCloud EMEA Infrastructure Services",
       service_impacted: "Multi-Tenant Database Cluster & API Message Router (Primary Availability Zone)",
@@ -1123,7 +1137,7 @@ Please refresh your bearer token.`);
         underlying_cause: "Power distribution failure and automated failover network partition",
         service_level: "DEGRADED_FAILOVER_UNAVAILABLE"
       }
-    };
+    });
 
     try {
       const resp = await fetch(backendUrl, {
@@ -1299,7 +1313,8 @@ Please refresh your bearer token.`);
       this.nodeStates[node4Id].workerBadge = "emp-op-resilience-01 [ACTIVE]";
     }
 
-    const backendUrl = `${EAIOS_BACKEND_CONFIG.baseUrl}${getShowcaseRecommendationEndpoint()}`;
+    const endpointPath = getShowcaseRecommendationEndpoint();
+    const backendUrl = `${EAIOS_BACKEND_CONFIG.baseUrl}${endpointPath}`;
     const requestCorrelationId = (typeof crypto !== 'undefined' && typeof crypto.randomUUID === 'function')
       ? crypto.randomUUID()
       : 'b2c3d4e5-f6a1-4b2c-8d3e-4f5a6b7c8d9e';
@@ -1308,7 +1323,7 @@ Please refresh your bearer token.`);
     this._addAudit("SYNTHESIS_RETRY_INITIATED", `Retry requested for recommendation synthesis. Correlation ID: ${requestCorrelationId}.`, "SIMULATION_ORCHESTRATOR", "EXECUTING", { nodeId: node4Id });
     this._render();
 
-    const payloadToSend = scenario?.backendPayload || {
+    const payloadToSend = buildShowcaseRecommendationPayload(endpointPath, scenario, node4Id, {
       incident_id: scenario.incidentId || "INC-2026-CLOUD-9941",
       provider_name: "ApexCloud EMEA Infrastructure Services",
       service_impacted: "Multi-Tenant Database Cluster & API Message Router (Primary Availability Zone)",
@@ -1321,7 +1336,7 @@ Please refresh your bearer token.`);
         underlying_cause: "Power distribution failure and automated failover network partition",
         service_level: "DEGRADED_FAILOVER_UNAVAILABLE"
       }
-    };
+    });
 
     let liveBackendSuccess = false;
 
