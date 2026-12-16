@@ -16,7 +16,7 @@ import {
 
 export function getShowcaseRecommendationEndpoint(origin = (typeof window !== 'undefined' && window.location ? window.location.origin : '')) {
   if (origin === 'https://cyphervantageai.github.io') {
-    return '/api/v1/showcase/oro/demo-recommendation';
+    return '/api/v1/eaios/oro/demo-recommendation';
   }
   if (
     origin === 'https://cyphervantageai-staging.duckdns.org' ||
