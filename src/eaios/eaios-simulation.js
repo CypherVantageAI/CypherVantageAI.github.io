@@ -556,6 +556,7 @@ export class EaiosSimulationManager {
       const resp = await fetch(pollUrl, {
         method: "GET",
         headers: {
+          "X-Requested-With": "XMLHttpRequest",
           "Accept": "application/json",
           "Authorization": `Bearer ${auth.token}`,
           "X-Correlation-ID": this.correlationId
@@ -684,6 +685,7 @@ export class EaiosSimulationManager {
       const resp = await fetch(dispatchUrl, {
         method: "POST",
         headers: {
+          "X-Requested-With": "XMLHttpRequest",
           "Content-Type": "application/json",
           "X-Correlation-ID": requestCorrelationId,
           "Idempotency-Key": idempotencyKey,
@@ -765,6 +767,7 @@ export class EaiosSimulationManager {
         const resp = await fetch(pollUrl, {
           method: "GET",
           headers: {
+          "X-Requested-With": "XMLHttpRequest",
             "Accept": "application/json",
             "Authorization": `Bearer ${currentAuth.token}`,
             "X-Correlation-ID": this.correlationId
@@ -1111,6 +1114,7 @@ Please refresh your bearer token.`);
       const resp = await fetch(backendUrl, {
         method: "POST",
         headers: {
+          "X-Requested-With": "XMLHttpRequest",
           "Content-Type": "application/json",
           "X-Correlation-ID": requestCorrelationId
         },
@@ -1311,6 +1315,7 @@ Please refresh your bearer token.`);
         const resp = await fetch(backendUrl, {
           method: "POST",
           headers: {
+          "X-Requested-With": "XMLHttpRequest",
             "Content-Type": "application/json",
             "X-Correlation-ID": requestCorrelationId
           },
@@ -1898,6 +1903,7 @@ Please refresh your bearer token.`);
       const resp = await fetch(decisionUrl, {
         method: "POST",
         headers: {
+          "X-Requested-With": "XMLHttpRequest",
           "Content-Type": "application/json",
           "Authorization": `Bearer ${freshAuth.token}`,
           "X-Correlation-ID": this.correlationId
