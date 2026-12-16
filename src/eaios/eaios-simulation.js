@@ -14,6 +14,13 @@ import {
   EAIOS_BACKEND_CONFIG
 } from './eaios-data.js';
 
+export function getShowcaseRecommendationEndpoint(origin = (typeof window !== 'undefined' && window.location ? window.location.origin : '')) {
+  if (origin === 'https://cyphervantageai.github.io') {
+    return '/api/v1/showcase/oro/demo-recommendation';
+  }
+  return '/api/v1/showcase/oro/recommendation';
+}
+
 export class EaiosSimulationManager {
   constructor(renderer, auditLogElement, onStateChange = null) {
     this.renderer = renderer;
@@ -1083,7 +1090,7 @@ Please refresh your bearer token.`);
     this._render();
 
     // Query Live Bounded Backend
-    const backendUrl = `${EAIOS_BACKEND_CONFIG.baseUrl}${EAIOS_BACKEND_CONFIG.endpointRecommendation}`;
+    const backendUrl = `${EAIOS_BACKEND_CONFIG.baseUrl}${getShowcaseRecommendationEndpoint()}`;
     let liveBackendSuccess = false;
     let liveAssessment = null;
 
@@ -1284,7 +1291,7 @@ Please refresh your bearer token.`);
       this.nodeStates[node4Id].workerBadge = "emp-op-resilience-01 [ACTIVE]";
     }
 
-    const backendUrl = `${EAIOS_BACKEND_CONFIG.baseUrl}${EAIOS_BACKEND_CONFIG.endpointRecommendation}`;
+    const backendUrl = `${EAIOS_BACKEND_CONFIG.baseUrl}${getShowcaseRecommendationEndpoint()}`;
     const requestCorrelationId = (typeof crypto !== 'undefined' && typeof crypto.randomUUID === 'function')
       ? crypto.randomUUID()
       : 'b2c3d4e5-f6a1-4b2c-8d3e-4f5a6b7c8d9e';
