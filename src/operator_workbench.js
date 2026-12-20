@@ -94,9 +94,11 @@ const OW_STYLES = `
 .ow-panel{background:var(--bg-card);border:1px solid var(--border-subtle,var(--border-color));border-radius:var(--border-radius-md,14px);padding:14px;min-width:0}
 .ow-panel-title{font-size:.72rem;font-weight:800;letter-spacing:.08em;text-transform:uppercase;color:var(--text-secondary);margin:0 0 10px}
 .ow-tabs{display:flex;gap:6px;flex-wrap:wrap;margin-bottom:10px}
-.ow-tab{flex:1 1 auto;min-height:36px;background:transparent;border:1px solid var(--border-subtle,var(--border-color));color:var(--text-secondary);border-radius:6px;padding:6px 10px;font-size:.78rem;font-weight:700;cursor:pointer}
-.ow-tab[aria-selected="true"]{border-color:var(--color-violet,#8b5cf6);color:var(--text-primary);background:rgba(139,92,246,.14)}
+.ow-tab{flex:1 1 auto;min-height:38px;background:var(--bg-card);border:1px solid rgba(255,255,255,.12);color:var(--text-secondary);border-radius:6px;padding:8px 14px;font-size:.78rem;font-weight:700;cursor:pointer;transition:all .2s ease;display:inline-flex;align-items:center;justify-content:center;gap:6px;touch-action:manipulation}
+.ow-tab:hover{background:var(--bg-secondary);color:var(--text-primary);border-color:rgba(56,189,248,.4)}
+.ow-tab[aria-selected="true"]{background:#2563eb;color:#ffffff;border-color:#60a5fa;box-shadow:0 0 12px rgba(37,99,235,.5)}
 .ow-tab .ow-count{display:inline-block;min-width:20px;margin-left:4px;padding:0 6px;border-radius:999px;background:rgba(148,163,184,.18);font-size:.7rem}
+.ow-tab[aria-selected="true"] .ow-count{background:rgba(255,255,255,.22);color:#ffffff}
 .ow-search{width:100%;box-sizing:border-box;min-height:36px;background:var(--bg-input,var(--bg-secondary));border:1px solid var(--border-subtle,var(--border-color));color:var(--text-primary);border-radius:6px;padding:6px 10px;font-size:.82rem;margin-bottom:10px}
 .ow-list{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:6px;max-height:62vh;overflow:auto}
 .ow-item{width:100%;text-align:left;background:transparent;border:1px solid var(--border-subtle,var(--border-color));border-radius:8px;padding:10px 12px;color:var(--text-primary);cursor:pointer;display:flex;flex-direction:column;gap:4px;font:inherit}
