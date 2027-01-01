@@ -289,6 +289,13 @@ body.dark-mode {
 /* Auto-collapsed state when item selected */
 .app-sidebar.collapsed {
   width: 68px;
+  overflow-x: hidden !important;
+}
+
+.app-sidebar.collapsed .nav-item,
+.app-sidebar.collapsed .nav-sub-item {
+  font-size: 0 !important;
+  overflow: hidden !important;
 }
 
 /* Expand sidebar on hover when collapsed */
@@ -2403,21 +2410,8 @@ textarea:focus-visible {
     background-color: var(--bg-secondary);
   }
 
-  .app-sidebar.active,
-  .app-sidebar.collapsed.active {
+  .app-sidebar.active {
     transform: translateX(0);
-    width: 272px;
-  }
-
-  .app-sidebar.collapsed.active .nav-item span,
-  .app-sidebar.collapsed.active .nav-sub-item span,
-  .app-sidebar.collapsed.active .badge,
-  .app-sidebar.collapsed.active .nav-section {
-    display: inline-flex !important;
-    opacity: 1 !important;
-    width: auto !important;
-    height: auto !important;
-    overflow: visible !important;
   }
 
   /* Make sure main content takes full screen when sidebar is fixed */
@@ -4218,122 +4212,19 @@ body.light-mode #eaios-corr-modal h3 {
   }
 }
 
-/* EAIOS-OPERATOR-WORKBENCH-UX-01: Grouped IA & Showcase-Aligned Tokens */
-.ow-breadcrumb {
-  font-size: 0.82rem;
-  color: #64748b;
-  margin-bottom: 10px;
-  display: flex;
-  flex-wrap: wrap;
-  gap: 6px;
-  align-items: center;
-}
-.ow-breadcrumb strong {
-  color: #0f172a;
-}
-.ow-nav-groups {
-  display: flex;
-  flex-direction: column;
-  gap: 10px;
-  margin-bottom: 16px;
-}
-.ow-nav-group {
-  display: flex;
-  flex-direction: column;
-  gap: 4px;
-}
-.ow-nav-group-label {
-  font-size: 0.72rem;
-  font-weight: 700;
-  text-transform: uppercase;
-  letter-spacing: 0.05em;
-  color: #475569;
-}
-.ow-tab:focus-visible {
-  outline: 2px solid #2563eb;
-  outline-offset: 2px;
-}
-
-/* EAIOS-OPERATOR-WORKBENCH-UX-01B: Showcase-Aligned Enterprise Design System */
-:root {
-  --ow-bg: #f8fafc;
-  --ow-surface: #ffffff;
-  --ow-border: #e2e8f0;
-  --ow-text: #0f172a;
-  --ow-muted: #475569;
-  --ow-accent: #2563eb;
-  --ow-accent-hover: #1d4ed8;
-  --ow-success: #15803d;
-  --ow-warning: #b45309;
-  --ow-danger: #b91c1c;
-  --ow-radius: 8px;
-  --ow-shadow: 0 1px 3px rgba(15, 23, 42, 0.08);
-}
-
-html body.dark-mode {
-  --ow-bg: var(--bg-primary, #0a0b10);
-  --ow-surface: var(--bg-card, rgba(22, 26, 43, 0.65));
-  --ow-border: var(--border-subtle, rgba(148, 163, 184, 0.2));
-  --ow-text: var(--text-primary, #f8fafc);
-  --ow-muted: var(--text-secondary, #94a3b8);
-}
-
-.ow-shell {
-  color: var(--text-primary, var(--ow-text));
-  background: transparent;
-  border: 1px solid var(--border-subtle, var(--ow-border));
-  border-radius: var(--ow-radius);
-  padding: 16px;
-}
-.ow-panel {
-  background: var(--ow-surface);
-  border: 1px solid var(--ow-border);
-  border-radius: var(--ow-radius);
-  padding: 16px;
-  box-shadow: var(--ow-shadow);
-}
-.ow-panel-header {
-  display: flex;
-  flex-wrap: wrap;
-  justify-content: space-between;
-  align-items: center;
-  gap: 12px;
-  margin-bottom: 12px;
-  padding-bottom: 10px;
-  border-bottom: 1px solid var(--ow-border);
-}
-.ow-tab[aria-selected="true"] {
-  background: var(--ow-accent);
-  color: #ffffff;
-  border-color: var(--ow-accent);
-}
-.ow-btn {
-  border-radius: 6px;
-  padding: 6px 12px;
-  font-weight: 600;
-  cursor: pointer;
-}
-.ow-btn-primary {
-  background: var(--ow-accent);
-  color: #ffffff;
-  border: 1px solid var(--ow-accent);
-}
-.ow-btn-primary:hover {
-  background: var(--ow-accent-hover);
-}
-.ow-summary, .ow-subsection {
-  margin-top: 12px;
-  padding: 12px;
-  background: var(--ow-bg);
-  border: 1px solid var(--ow-border);
-  border-radius: 6px;
-}
-@media (max-width: 768px) {
-  .ow-shell, .ow-panel {
-    padding: 12px;
+/* Stage 136: DEF-132-01 responsive header-controls wrap for <=1180px viewports */
+@media (max-width: 1180px) {
+  .top-header {
+    flex-wrap: wrap;
+    height: auto;
+    min-height: 64px;
+    gap: 8px;
+    padding-top: 8px;
+    padding-bottom: 8px;
   }
-  .ow-panel-header {
-    flex-direction: column;
-    align-items: flex-start;
+  .header-controls {
+    flex-wrap: wrap;
+    max-width: 100%;
+    gap: 8px;
   }
 }

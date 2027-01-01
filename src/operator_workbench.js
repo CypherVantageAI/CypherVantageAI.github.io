@@ -72,13 +72,14 @@ function resolveBaseUrl(options = {}) {
   }
   if (typeof window === "undefined") return PROD_ORIGIN;
   const host = window.location.hostname;
-  if (host === "localhost" || host === "127.0.0.1") return "http://localhost:8000";
+  if (window.location.port === "8000") return window.location.origin;
+  if (host === "localhost" || host === "127.0.0.1") return `http://${host}:8000`;
   if (host === "cyphervantageai.duckdns.org" || host === "cyphervantageai-staging.duckdns.org") return ""; // same-origin BFF
   return PROD_ORIGIN;
 }
 
 const OW_STYLES = `
-.ow-shell{font-family:var(--font-body,inherit);background:transparent;color:var(--text-primary);max-width:1440px;margin:0 auto}
+.ow-shell{font-family:var(--font-body,inherit);color:var(--text-primary);max-width:1440px;margin:0 auto}
 .ow-header{display:flex;flex-wrap:wrap;align-items:flex-start;justify-content:space-between;gap:12px;margin-bottom:16px}
 .ow-title{font-family:var(--font-headings,inherit);font-size:1.35rem;font-weight:800;margin:0}
 .ow-subtitle{color:var(--text-secondary);font-size:.85rem;margin:4px 0 0;line-height:1.45}
@@ -94,12 +95,10 @@ const OW_STYLES = `
 .ow-panel{background:var(--bg-card);border:1px solid var(--border-subtle,var(--border-color));border-radius:var(--border-radius-md,14px);padding:14px;min-width:0}
 .ow-panel-title{font-size:.72rem;font-weight:800;letter-spacing:.08em;text-transform:uppercase;color:var(--text-secondary);margin:0 0 10px}
 .ow-tabs{display:flex;gap:6px;flex-wrap:wrap;margin-bottom:10px}
-.ow-tab{flex:1 1 auto;min-height:38px;background:var(--bg-card);border:1px solid rgba(255,255,255,.12);color:var(--text-secondary);border-radius:6px;padding:8px 14px;font-size:.78rem;font-weight:700;cursor:pointer;transition:all .2s ease;display:inline-flex;align-items:center;justify-content:center;gap:6px;touch-action:manipulation}
-.ow-tab:hover{background:var(--bg-secondary);color:var(--text-primary);border-color:rgba(56,189,248,.4)}
-.ow-tab[aria-selected="true"]{background:#2563eb;color:#ffffff;border-color:#60a5fa;box-shadow:0 0 12px rgba(37,99,235,.5)}
+.ow-tab{flex:1 1 auto;min-height:36px;background:transparent;border:1px solid var(--border-subtle,var(--border-color));color:var(--text-secondary);border-radius:6px;padding:6px 10px;font-size:.78rem;font-weight:700;cursor:pointer}
+.ow-tab[aria-selected="true"]{border-color:var(--color-violet,#8b5cf6);color:var(--text-primary);background:rgba(139,92,246,.14)}
 .ow-tab .ow-count{display:inline-block;min-width:20px;margin-left:4px;padding:0 6px;border-radius:999px;background:rgba(148,163,184,.18);font-size:.7rem}
-.ow-tab[aria-selected="true"] .ow-count{background:rgba(255,255,255,.22);color:#ffffff}
-.ow-search{width:100%;box-sizing:border-box;min-height:36px;background:var(--bg-input,var(--bg-secondary));border:1px solid var(--border-subtle,var(--border-color));color:var(--text-primary);border-radius:6px;padding:6px 10px;font-size:.82rem;margin-bottom:10px}
+.ow-search{width:100%;box-sizing:border-box;min-height:36px;background:rgba(0,0,0,.18);border:1px solid var(--border-subtle,var(--border-color));color:var(--text-primary);border-radius:6px;padding:6px 10px;font-size:.82rem;margin-bottom:10px}
 .ow-list{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:6px;max-height:62vh;overflow:auto}
 .ow-item{width:100%;text-align:left;background:transparent;border:1px solid var(--border-subtle,var(--border-color));border-radius:8px;padding:10px 12px;color:var(--text-primary);cursor:pointer;display:flex;flex-direction:column;gap:4px;font:inherit}
 .ow-item:hover{background:var(--bg-card-hover)}
@@ -118,16 +117,13 @@ const OW_STYLES = `
 .ow-dl dt{color:var(--text-secondary);font-weight:600}
 .ow-dl dd{margin:0;overflow-wrap:anywhere}
 .ow-section-h{font-size:.85rem;font-weight:800;margin:18px 0 8px}
-.ow-pre{background:var(--bg-secondary,rgba(148,163,184,.12));border:1px solid var(--border-subtle,var(--border-color));border-radius:8px;padding:12px;font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;font-size:.76rem;line-height:1.5;white-space:pre-wrap;word-break:break-word;max-height:320px;overflow:auto;margin:0;color:var(--text-primary)}
+.ow-pre{background:rgba(0,0,0,.25);border:1px solid var(--border-subtle,var(--border-color));border-radius:8px;padding:12px;font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;font-size:.76rem;line-height:1.5;white-space:pre-wrap;word-break:break-word;max-height:320px;overflow:auto;margin:0;color:var(--text-primary)}
 .ow-actions{display:flex;flex-wrap:wrap;gap:10px;align-items:center;margin-top:6px}
 .ow-btn{min-height:40px;padding:8px 16px;border-radius:8px;font-weight:700;font-size:.85rem;cursor:pointer;border:1px solid transparent}
 .ow-btn:disabled{opacity:.45;cursor:not-allowed}
 .ow-btn-approve{background:var(--color-success,#10b981);color:#04130d}
 .ow-btn-reject{background:transparent;border-color:var(--color-danger,#ef4444);color:var(--color-danger,#ef4444)}
 .ow-btn-ghost{background:transparent;border-color:var(--border-subtle,var(--border-color));color:var(--text-primary)}
-.ow-details{margin-top:8px;border:1px solid var(--border-subtle,var(--border-color));border-radius:6px;padding:6px 10px;background:transparent}
-.ow-details-summary{cursor:pointer;font-size:.78rem;font-weight:700;color:var(--text-secondary);list-style:none}
-.ow-details-summary:focus-visible{outline:2px solid var(--color-violet,#8b5cf6);outline-offset:2px}
 .ow-btn:focus-visible,.ow-item:focus-visible,.ow-tab:focus-visible,.ow-search:focus-visible{outline:2px solid var(--border-color-focus,#8b5cf6);outline-offset:2px}
 .ow-table-wrap{overflow-x:auto}
 .ow-table{width:100%;border-collapse:collapse;font-size:.78rem}
@@ -149,59 +145,6 @@ const OW_STYLES = `
 }
 `;
 
-export function computeRemediationOverdue(record, nowUtc = new Date()) {
-  const status = (record && record.status) || "";
-  const parseUtcDay = (val) => {
-    if (!val || typeof val !== "string") return null;
-    const m = /^(\d{4})-(\d{2})-(\d{2})/.exec(val.trim());
-    if (m) {
-      const y = Number(m[1]), mo = Number(m[2]) - 1, d = Number(m[3]);
-      const dt = new Date(Date.UTC(y, mo, d));
-      if (dt.getUTCFullYear() === y && dt.getUTCMonth() === mo && dt.getUTCDate() === d) return dt;
-      return null;
-    }
-    const parsed = new Date(val);
-    if (Number.isNaN(parsed.getTime())) return null;
-    return new Date(Date.UTC(parsed.getUTCFullYear(), parsed.getUTCMonth(), parsed.getUTCDate()));
-  };
-  const todayUtc = new Date(Date.UTC(nowUtc.getUTCFullYear(), nowUtc.getUTCMonth(), nowUtc.getUTCDate()));
-  const createdDay = parseUtcDay(record && record.created_at);
-  const ageing_days = createdDay ? Math.max(0, Math.floor((todayUtc - createdDay) / 86400000)) : null;
-
-  if (status === "VERIFIED" || status === "COMPLETED" || status === "CLOSED") {
-    return { overdue: false, days_overdue: 0, days_remaining: null, ageing_days, deadline_status: "COMPLETED" };
-  }
-  if (!record || !record.target_date) {
-    return { overdue: false, days_overdue: 0, days_remaining: null, ageing_days, deadline_status: "NO_TARGET_DATE" };
-  }
-  const targetDay = parseUtcDay(record.target_date);
-  if (!targetDay) {
-    return { overdue: false, days_overdue: 0, days_remaining: null, ageing_days, deadline_status: "UNKNOWN" };
-  }
-  const diffDays = Math.floor((targetDay - todayUtc) / 86400000);
-  if (diffDays < 0) {
-    return { overdue: true, days_overdue: Math.abs(diffDays), days_remaining: 0, ageing_days, deadline_status: "OVERDUE" };
-  }
-  if (diffDays === 0) {
-    return { overdue: false, days_overdue: 0, days_remaining: 0, ageing_days, deadline_status: "DUE_TODAY" };
-  }
-  return {
-    overdue: false,
-    days_overdue: 0,
-    days_remaining: diffDays,
-    ageing_days,
-    deadline_status: diffDays <= 7 ? "DUE_SOON" : "ON_TRACK",
-  };
-}
-
-const TRACKING_TRANSITIONS = {
-  NOT_STARTED: ["IN_PROGRESS", "BLOCKED"],
-  IN_PROGRESS: ["BLOCKED", "READY_FOR_REVIEW"],
-  BLOCKED: ["IN_PROGRESS", "READY_FOR_REVIEW"],
-  READY_FOR_REVIEW: ["IN_PROGRESS", "BLOCKED", "VERIFIED"],
-  VERIFIED: [],
-};
-
 export class EAIOSOperatorWorkbench {
   constructor(rootEl) {
     this.root = rootEl;
@@ -212,6 +155,9 @@ export class EAIOSOperatorWorkbench {
 
     // Workspace navigation: "queue" (Phase 1 default) | "agents" (Phase 2A) | "orchestration" (Phase 2B)
     this.workspace = "queue";
+    this.wsData = {};
+    this.wsState = {};
+    this.wsError = {};
 
     // Queue state
     this.recommendations = [];
@@ -291,7 +237,7 @@ export class EAIOSOperatorWorkbench {
   async checkSession() {
     this.sessionState = "unknown";
     this.render();
-    const res = await this._request("/api/v1/auth/me");
+    const res = await this._request("/auth/me");
     if (res.ok && res.data && res.data.user_id) {
       this.sessionUser = res.data;
       this.sessionState = "authenticated";
@@ -571,20 +517,12 @@ export class EAIOSOperatorWorkbench {
     if (!this.root || this._eventsBound) return;
     this._eventsBound = true;
     this.root.addEventListener("click", (e) => {
-      const jBtn = e.target.closest(".ow-journey-step");
-      if (jBtn && this.root.contains(jBtn)) {
-        const ws = jBtn.getAttribute("data-journey-ws");
-        const stage = jBtn.getAttribute("data-journey-stage");
-        if (ws) this.workspace = ws;
-        if (stage) this.activeJourneyStage = stage;
-        this.render();
-        return;
-      }
       const t = e.target.closest("[data-ow]");
       if (!t || !this.root.contains(t)) return;
       const action = t.dataset.ow;
       if (action === "workspace") {
         this.workspace = t.dataset.ws || "queue";
+        this._loadWorkspaceData(this.workspace);
         this.render();
       } else if (action === "select") this.selectRecommendation(t.dataset.id);
       else if (action === "filter") {
@@ -671,23 +609,26 @@ export class EAIOSOperatorWorkbench {
     } else if (this.sessionState === "unknown") {
       identity = `<div class="ow-identity" role="status"><span class="ow-muted">Verifying session…</span></div>`;
     } else {
-      identity = "";
+      identity = `<div class="ow-identity"><span class="badge badge-warning">Not signed in</span></div>`;
     }
-    return `<header class="ow-header" data-testid="ow-product-header">
+    return `<header class="ow-header">
       <div>
-        <h2 class="ow-title" data-testid="ow-product-heading">EAIOS CONTROL TOWER</h2>
-        <p class="ow-subtitle">Enterprise Agentic AI Orchestration, Governance and Operational Oversight.</p>
+        <h2 class="ow-title">Four-Eyes Approval Queue</h2>
+        <p class="ow-subtitle">Review agent recommendations and record an independent human decision. A recommendation is never an action — <strong>RECOMMENDATION != ACTION</strong>.</p>
       </div>
       ${identity}
     </header>`;
   }
 
   _renderGuardrails() {
-    return `<section class="ow-guardrails" aria-label="Governance guardrails">
-      <div class="ow-guard" data-testid="ow-guard-dispatch"><span class="ow-tag ow-tag-policy">Policy</span><strong>External dispatch disabled</strong><br><code>EAIOS_EXTERNAL_DISPATCH=0</code> — approving records a human decision only; this workbench never triggers execution.</div>
-      <div class="ow-guard"><span class="ow-tag ow-tag-policy">Policy</span><strong>Four-Eyes separation</strong><br>The recommender cannot decide on their own recommendation. The server enforces this (HTTP 403); the UI check is advisory.</div>
-      <div class="ow-guard" data-testid="ow-guard-action"><span class="ow-tag ${this.lastDecision ? "ow-tag-live" : "ow-tag-policy"}">${this.lastDecision ? "Server-confirmed" : "Policy"}</span><strong>Fail-closed outcome</strong><br>${this.lastDecision ? `Last decision returned <code>action_executed=false</code>.` : `Each confirmed decision must return <code>action_executed=false</code>.`}</div>
-    </section>`;
+    return `<details class="ow-guardrails-details" style="margin-bottom:10px;border:1px solid var(--border-subtle,var(--border-color));border-radius:8px;padding:6px 12px;background:var(--bg-surface,transparent);" aria-label="Governance guardrails">
+      <summary style="cursor:pointer;font-size:.82rem;color:var(--text-secondary);font-weight:500;">Governance Guardrails · <code>EAIOS_EXTERNAL_DISPATCH=0</code> · Four-Eyes Separation · Fail-Closed</summary>
+      <section class="ow-guardrails" style="margin-top:10px;">
+        <div class="ow-guard" data-testid="ow-guard-dispatch"><span class="ow-tag ow-tag-policy">Policy</span><strong>External dispatch disabled</strong><br><code>EAIOS_EXTERNAL_DISPATCH=0</code> — approving records a human decision only; this workbench never triggers execution.</div>
+        <div class="ow-guard"><span class="ow-tag ow-tag-policy">Policy</span><strong>Four-Eyes separation</strong><br>The recommender cannot decide on their own recommendation. The server enforces this (HTTP 403); the UI check is advisory.</div>
+        <div class="ow-guard" data-testid="ow-guard-action"><span class="ow-tag ${this.lastDecision ? "ow-tag-live" : "ow-tag-policy"}">${this.lastDecision ? "Server-confirmed" : "Policy"}</span><strong>Fail-closed outcome</strong><br>${this.lastDecision ? `Last decision returned <code>action_executed=false</code>.` : `Each confirmed decision must return <code>action_executed=false</code>.`}</div>
+      </section>
+    </details>`;
   }
 
   _renderSignIn() {
@@ -699,27 +640,29 @@ export class EAIOSOperatorWorkbench {
       : `<div class="ow-banner ow-banner-info" role="status"><strong>Sign in required.</strong> The approval queue is available to individually authenticated operators (Keycloak SSO). Shared accounts are not permitted.</div>`;
     return `<div class="ow-panel" data-testid="ow-signin">
       ${banner}
-      <div class="ow-actions" style="margin-bottom:16px;"><a class="ow-btn ow-btn-approve" style="text-decoration:none;display:inline-flex;align-items:center;" href="${esc(loginHref)}">Sign in with SSO</a>
+      <div class="ow-actions" style="margin-bottom:12px;"><a class="ow-btn ow-btn-approve" style="text-decoration:none;display:inline-flex;align-items:center;" href="${esc(loginHref)}">Sign in with SSO</a>
       <button type="button" class="ow-btn ow-btn-ghost" data-ow="retry-session">I've signed in — refresh</button></div>
-      <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:12px;border-top:1px solid var(--border-subtle,var(--border-color));padding-top:14px;">
+      <details style="border-top:1px solid var(--border-subtle,var(--border-color));padding-top:10px;">
+        <summary style="cursor:pointer;font-size:.82rem;color:var(--text-secondary);font-weight:500;">Pilot Capabilities &amp; Platform Scope</summary>
+        <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:12px;margin-top:10px;">
         <div class="ow-guard">
-          <span class="ow-tag ow-tag-live">CONTROLLED PILOT</span><strong>Available Capabilities</strong>
+          <span class="ow-tag ow-tag-live">Available Now</span><strong>Current Operator Capabilities</strong>
           <ul style="margin:6px 0 0;padding-left:18px;color:var(--text-secondary);">
-            <li><strong>Four-Eyes Approval Queue:</strong> Review pending, approved and rejected Operational Resilience Orchestration (ORO) recommendations.</li>
-            <li><strong>Evidence &amp; Audit History:</strong> Inspect structured governance evidence and decision history.</li>
-            <li><strong>Fail-Closed Guardrails:</strong> Independent approval enforcement, tenant isolation and non-executing recommendations.</li>
+            <li><strong>Four-Eyes Approval Queue:</strong> Review pending, approved, and rejected ORO recommendations.</li>
+            <li><strong>Evidence &amp; Audit History:</strong> Inspect structured evidence snapshots and immutable decision history.</li>
+            <li><strong>Fail-Closed Guardrails:</strong> Recommender self-approval blocked (HTTP 403); <code>action_executed=false</code> &amp; <code>EAIOS_EXTERNAL_DISPATCH=0</code>.</li>
           </ul>
         </div>
         <div class="ow-guard">
-          <span class="ow-tag ow-tag-policy">ROLE- AND DEPLOYMENT-GATED</span><strong>Additional Platform Capabilities</strong>
+          <span class="ow-tag ow-tag-policy">Roadmap</span><strong>Proposed Power-User &amp; Admin Capabilities</strong>
           <ul style="margin:6px 0 0;padding-left:18px;color:var(--text-secondary);">
-            <li><strong>Agent Lifecycle Management:</strong> Register, manage, suspend and retire enterprise agents through authorised interfaces.</li>
-            <li><strong>Orchestration &amp; Operational Monitoring:</strong> Coordinate event-driven workflows and inspect execution state, workflow progress and operational telemetry. Execution remains subject to deployment controls.</li>
-            <li><strong>Governance Administration:</strong> Manage policy governance, agent trust, governance assessments, evidence lineage and remediation planning.</li>
+            <li><strong>Agent Onboarding &amp; Offboarding:</strong> Register OpenAPI agents, bind <code>(tenant_id, workload_id)</code> &amp; mTLS <code>cnf.x5t#S256</code>, suspend or retire.</li>
+            <li><strong>Orchestration Run Monitor:</strong> Track multi-agent workflows, <code>DEGRADED_PARTIAL</code> steps, and correlation IDs.</li>
+            <li><strong>Governance &amp; RLS Console:</strong> Inspect <code>eaios_app_role</code> posture and export redacted audit trails.</li>
           </ul>
         </div>
       </div>
-      <p class="ow-muted" style="margin:12px 0 0;font-size:.82rem;">Capabilities depend on deployment configuration, operator permissions and operational readiness. EAIOS is currently a Controlled Enterprise Pilot, not generally available (GA). External execution is disabled in this deployment (<code>EAIOS_EXTERNAL_DISPATCH=0</code>).</p>
+      </details>
     </div>`;
   }
 
@@ -897,69 +840,128 @@ export class EAIOSOperatorWorkbench {
           <button type="button" class="ow-btn ${approve ? "ow-btn-approve" : "ow-btn-reject"}" data-ow="confirm" ${this.submitting ? 'disabled aria-busy="true"' : ""} data-testid="ow-confirm-submit">${this.submitting ? "Submitting…" : `Confirm ${verb.toLowerCase()}`}</button>
         </div>
       </div>
+      </details>
     </div>`;
   }
 
   _renderWorkspaceNav() {
-    const groups = [
-      {
-        group: "Approvals & Resilience",
-        items: [
-          { id: "queue", label: "Four-Eyes Approval Queue", tag: "Live" },
-          { id: "orchestration", label: "Orchestration / Run Monitor", tag: "Demo" },
-        ],
-      },
-      {
-        group: "Agents & Assurance",
-        items: [
-          { id: "agents", label: "Agent Onboarding / Offboarding", tag: "Demo" },
-          { id: "observability", label: "Agent Observability", tag: "Read-Only" },
-          { id: "trust", label: "Agent Trust", tag: "Assurance" },
-          { id: "lifecycle_intel", label: "Lifecycle Intelligence", tag: "Read-Only" },
-          { id: "agent_gov", label: "Agent Governance", tag: "Read-Only" },
-        ],
-      },
-      {
-        group: "Governance & Policy",
-        items: [
-          { id: "policy", label: "Policy Intelligence", tag: "Read-Only" },
-          { id: "policy_gov", label: "Policy Governance", tag: "Four-Eyes" },
-          { id: "gov_intel", label: "Governance Intelligence", tag: "Read-Only" },
-          { id: "remediation_plan", label: "Remediation Planning", tag: "Read-Only" },
-        ],
-      },
-      {
-        group: "Workflows",
-        items: [{ id: "designer", label: "Workflow Designer", tag: "Authoring" }],
-      },
-      {
-        group: "Evidence & Admin",
-        items: [{ id: "governance", label: "Governance / Admin Console", tag: "Read-Only" }],
-      },
+    const ws = [
+      { id: "queue", label: "Four-Eyes Approval Queue", tag: "Live" },
+      { id: "agents", label: "Agent Onboarding / Offboarding", tag: "Demo" },
+      { id: "orchestration", label: "Orchestration / Run Monitor", tag: "Demo" },
+      { id: "governance", label: "Governance / Admin Console", tag: "Read-Only" },
+      { id: "designer", label: "Workflow Designer", tag: "Authoring" },
+      { id: "observability", label: "Agent Observability", tag: "Read-Only" },
+      { id: "policy", label: "Policy Intelligence", tag: "Read-Only" },
+      { id: "policy_gov", label: "Policy Governance", tag: "Four-Eyes" },
+      { id: "trust", label: "Agent Trust", tag: "Assurance" },
+      { id: "lifecycle_intel", label: "Lifecycle Intelligence", tag: "Read-Only" },
     ];
-    let activeGroup = "Approvals & Resilience";
-    let activeLabel = "Four-Eyes Approval Queue";
-    for (const g of groups) {
-      const hit = g.items.find((w) => w.id === this.workspace);
-      if (hit) {
-        activeGroup = g.group;
-        activeLabel = hit.label;
-        break;
-      }
-    }
-    const breadcrumb = `<div class="ow-breadcrumb" aria-label="Breadcrumb" data-testid="ow-breadcrumb"><span>EAIOS Operator Workbench</span> <span aria-hidden="true">/</span> <span>${esc(activeGroup)}</span> <span aria-hidden="true">/</span> <strong>${esc(activeLabel)}</strong></div>`;
-    const navHtml = groups
+    return `<nav class="ow-tabs" role="tablist" aria-label="Operator Workbench workspaces" style="margin-bottom:14px;" data-testid="ow-ws-nav">${ws
       .map(
-        (g) =>
-          `<div class="ow-nav-group"><div class="ow-nav-group-label">${esc(g.group)}</div><div class="ow-tabs" role="tablist" aria-label="${esc(g.group)}">${g.items
-            .map(
-              (w) =>
-                `<button type="button" role="tab" class="ow-tab" data-ow="workspace" data-ws="${w.id}" aria-selected="${this.workspace === w.id}" data-testid="ow-ws-${w.id}">${esc(w.label)} <span class="ow-count">${esc(w.tag)}</span></button>`
-            )
-            .join("")}</div></div>`
+        (w) =>
+          `<button type="button" role="tab" class="ow-tab" data-ow="workspace" data-ws="${w.id}" aria-selected="${this.workspace === w.id}" data-testid="ow-ws-${w.id}">${esc(w.label)} <span class="ow-count">${esc(w.tag)}</span></button>`
       )
-      .join("");
-    return `${breadcrumb}<nav class="ow-nav-groups" aria-label="Operator Workbench workspaces" data-testid="ow-ws-nav">${navHtml}</nav>`;
+      .join("")}</nav>`;
+  }
+
+  async _loadWorkspaceData(ws) {
+    const routes = {
+      orchestration: { method: "GET", url: "/api/v1/eaios/workflows/templates" },
+      governance: { method: "GET", url: "/api/v1/eaios/oro/recommendations" },
+      designer: { method: "GET", url: "/api/v1/eaios/workflow-designer/definitions" },
+      lifecycle_intel: { method: "GET", url: "/api/v1/eaios/agents/intelligence" },
+      observability: { method: "GET", url: "/api/v1/eaios/observability/agents" },
+      policy: {
+        method: "POST",
+        url: "/api/v1/eaios/policy/evaluate",
+        body: {
+          policy_id: "eaios-default-policy",
+          policy_version: "1.0.0",
+          subject_type: "agent",
+          subject_id: "agent-91-a",
+          resource_type: "control_tower",
+          resource_id: "workbench",
+          context: {},
+        },
+      },
+      policy_gov: { method: "GET", url: "/api/v1/eaios/policy/governance/policies" },
+      trust: { method: "GET", url: "/api/v1/eaios/agents/trust/profiles" },
+    };
+    const spec = routes[ws];
+    if (!spec) return;
+    this.wsState[ws] = "loading";
+    this.wsError[ws] = null;
+    this.render();
+    try {
+      const opts = {
+        method: spec.method,
+        credentials: "include",
+        headers: { "Accept": "application/json", "X-Requested-With": "TPRM-Portal" },
+      };
+      if (spec.body) {
+        opts.headers["Content-Type"] = "application/json";
+        opts.body = JSON.stringify(spec.body);
+      }
+      const res = await fetch(spec.url, opts);
+      if (res.status === 401 || res.status === 403) {
+        this.wsState[ws] = "error";
+        this.wsError[ws] = `HTTP ${res.status} authorisation required`;
+      } else if (!res.ok) {
+        this.wsState[ws] = "error";
+        this.wsError[ws] = `HTTP ${res.status}`;
+      } else {
+        this.wsData[ws] = await res.json();
+        this.wsState[ws] = "loaded";
+      }
+    } catch (err) {
+      this.wsState[ws] = "error";
+      this.wsError[ws] = String(err && err.message ? err.message : err);
+    }
+    this.render();
+  }
+
+  async runFourAgentAssessment(supplierId, idempotencyKey = null) {
+    const headers = { "Content-Type": "application/json", "Accept": "application/json", "X-Requested-With": "TPRM-Portal" };
+    if (idempotencyKey) headers["Idempotency-Key"] = idempotencyKey;
+    const res = await fetch("/api/v1/eaios/assessments/four-agent", {
+      method: "POST",
+      credentials: "include",
+      headers,
+      body: JSON.stringify({ supplier_id: supplierId }),
+    });
+    if (!res.ok) throw new Error(`HTTP ${res.status}`);
+    return await res.json();
+  }
+
+  async getFourAgentAssessment(workflowId) {
+    const res = await fetch(`/api/v1/eaios/assessments/four-agent/${encodeURIComponent(workflowId)}`, {
+      method: "GET",
+      credentials: "include",
+      headers: { "Accept": "application/json" },
+    });
+    if (!res.ok) throw new Error(`HTTP ${res.status}`);
+    return await res.json();
+  }
+
+  async listFourAgentAssessments() {
+    const res = await fetch("/api/v1/eaios/assessments/four-agent", {
+      method: "GET",
+      credentials: "include",
+      headers: { "Accept": "application/json" },
+    });
+    if (!res.ok) throw new Error(`HTTP ${res.status}`);
+    return await res.json();
+  }
+
+  async recoverFourAgentAssessment(workflowId) {
+    const res = await fetch(`/api/v1/eaios/assessments/four-agent/${encodeURIComponent(workflowId)}/recover`, {
+      method: "POST",
+      credentials: "include",
+      headers: { "Content-Type": "application/json", "Accept": "application/json", "X-Requested-With": "TPRM-Portal" },
+    });
+    if (!res.ok) throw new Error(`HTTP ${res.status}`);
+    return await res.json();
   }
 
   _renderAgentLifecycle() {
@@ -1033,6 +1035,102 @@ export class EAIOSOperatorWorkbench {
   }
 
   _renderOrchestrationMonitor() {
+    if (!this._faWired && typeof window !== "undefined") {
+      this._faWired = true;
+      this._faSeq = 0;
+      this._faHistSeq = 0;
+      window.__owLoadFourAgentHistory = async () => {
+        const histSeq = ++this._faHistSeq;
+        this._faState = { ...(this._faState || {}), loading: true, error: null };
+        this.render();
+        try {
+          const data = await this.listFourAgentAssessments();
+          if (histSeq !== this._faHistSeq) return;
+          this._faState = { ...(this._faState || {}), loading: false, items: data.items || [], error: null };
+          const savedWf = window.sessionStorage ? window.sessionStorage.getItem("ow_fa_selected_wf") : null;
+          if (savedWf && !this._faState.selected) {
+            await window.__owSelectFourAgentWorkflow(savedWf);
+            return;
+          }
+        } catch (err) {
+          if (histSeq !== this._faHistSeq) return;
+          this._faState = { ...(this._faState || {}), loading: false, error: String(err && err.message ? err.message : err) };
+        }
+        this.render();
+      };
+      window.__owSelectFourAgentWorkflow = async (workflowId) => {
+        const seq = ++this._faSeq;
+        if (window.sessionStorage) window.sessionStorage.setItem("ow_fa_selected_wf", workflowId);
+        try {
+          const detail = await this.getFourAgentAssessment(workflowId);
+          if (seq !== this._faSeq) return;
+          this._faState = { ...(this._faState || {}), selected: detail, error: null };
+        } catch (err) {
+          if (seq !== this._faSeq) return;
+          if (window.sessionStorage) window.sessionStorage.removeItem("ow_fa_selected_wf");
+          this._faState = { ...(this._faState || {}), selected: null, error: String(err && err.message ? err.message : err) };
+        }
+        this.render();
+      };
+      window.__owRecoverFourAgentWorkflow = async (workflowId) => {
+        this._faState = { ...(this._faState || {}), recovering: true, error: null };
+        this.render();
+        try {
+          const detail = await this.recoverFourAgentAssessment(workflowId);
+          this._faState = { ...(this._faState || {}), recovering: false, selected: detail, error: null };
+          await window.__owLoadFourAgentHistory();
+          return;
+        } catch (err) {
+          this._faState = { ...(this._faState || {}), recovering: false, error: String(err && err.message ? err.message : err) };
+        }
+        this.render();
+      };
+    }
+    if (!this._faAutoLoaded && typeof window !== "undefined" && typeof window.__owLoadFourAgentHistory === "function") {
+      this._faAutoLoaded = true;
+      queueMicrotask(() => window.__owLoadFourAgentHistory());
+    }
+    const fa = this._faState || { loading: false, error: null, items: [], selected: null, recovering: false };
+    const faSection = `
+      <div class="ow-panel" style="margin-bottom:14px;" data-testid="ow-four-agent-panel">
+        <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:8px;margin-bottom:10px;">
+          <div>
+            <span class="ow-tag ow-tag-policy">PostgreSQL Durable</span>
+            <strong>Four-Agent Supplier Cyber Assurance History</strong>
+          </div>
+          <button type="button" class="ow-btn ow-btn-secondary" data-testid="ow-fa-refresh" onclick="window.__owLoadFourAgentHistory && window.__owLoadFourAgentHistory()">Refresh History</button>
+        </div>
+        ${fa.loading ? `<div class="ow-muted" data-testid="ow-fa-loading">Loading four-agent workflows...</div>` : ""}
+        ${fa.error ? `<div class="ow-banner ow-banner-danger" role="alert" data-testid="ow-fa-error">${esc(fa.error)}</div>` : ""}
+        <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(280px,1fr));gap:12px;">
+          <div>
+            <h4 style="margin:0 0 8px 0;">Persisted Workflows (${(fa.items || []).length})</h4>
+            ${(fa.items || []).length === 0 ? `<div class="ow-muted" data-testid="ow-fa-empty">No four-agent workflows found.</div>` : (fa.items || []).map((w) => `
+              <button type="button" class="ow-btn ow-btn-secondary" style="display:block;width:100%;text-align:left;margin-bottom:6px;padding:8px;" data-testid="ow-fa-item" data-workflow-id="${esc(w.workflow_id)}" onclick="window.__owSelectFourAgentWorkflow && window.__owSelectFourAgentWorkflow('${esc(w.workflow_id)}')">
+                <div><code class="ow-code">${esc(w.workflow_id)}</code> · <strong>${esc(w.status)}</strong></div>
+                <div class="ow-muted" style="font-size:.78rem;">Supplier: ${esc(w.supplier_id)} · Assessment: ${esc(w.assessment_id || "—")}</div>
+              </button>
+            `).join("")}
+          </div>
+          <div data-testid="ow-fa-detail">
+            ${!fa.selected ? `<div class="ow-muted">Select a workflow to inspect persisted assessment and agent results.</div>` : `
+              <div style="border:1px solid var(--border-subtle,var(--border-color));border-radius:8px;padding:10px;">
+                <div><strong>Workflow:</strong> <code class="ow-code" data-testid="ow-fa-detail-id">${esc(fa.selected.workflow_id)}</code></div>
+                <div><strong>Status:</strong> <span data-testid="ow-fa-detail-status">${esc(fa.selected.status)}</span> · <strong>Assessment:</strong> <code class="ow-code" data-testid="ow-fa-detail-asmt">${esc(fa.selected.assessment_id || "—")}</code></div>
+                <div><strong>action_executed:</strong> <code class="ow-code" data-testid="ow-fa-detail-action">${esc(String(Boolean(fa.selected.action_executed)))}</code></div>
+                <div style="margin-top:8px;" data-testid="ow-fa-detail-agents">
+                  ${["cti", "assurance", "mapping", "supplier_risk"].map((ag) => {
+                    const rec = (fa.selected.agents || {})[ag];
+                    return `<div data-testid="ow-fa-agent-${ag}"><strong>${esc(ag)}:</strong> ${esc(rec ? rec.status : "NOT_RUN")}</div>`;
+                  }).join("")}
+                </div>
+                ${fa.selected.status === "INTERRUPTED" ? `<div style="margin-top:10px;"><button type="button" class="ow-btn ow-btn-primary" data-testid="ow-fa-recover" ${fa.recovering ? "disabled" : ""} onclick="window.__owRecoverFourAgentWorkflow && window.__owRecoverFourAgentWorkflow('${esc(fa.selected.workflow_id)}')">Recover Interrupted Workflow</button></div>` : ""}
+              </div>
+            `}
+          </div>
+        </div>
+      </div>
+    `;
     const wfState = this._f150 || {
       loading: false,
       error: null,
@@ -1109,6 +1207,7 @@ export class EAIOSOperatorWorkbench {
     ];
     const stepBadge = (s) => (s === "COMPLETED" ? "badge-success" : s === "WAITING" ? "badge-warning" : "badge-danger");
     return `<section class="ow-panel" aria-label="Multi-Agent Orchestration and Run Monitor" data-testid="ow-ws-orchestration-panel">
+      ${faSection}
       ${liveSection}
       <div class="ow-banner ow-banner-info" role="status" data-testid="ow-orch-synthetic-banner">
         <span class="ow-tag ow-tag-policy">Illustrative Synthetic Data</span>
@@ -1236,12 +1335,6 @@ export class EAIOSOperatorWorkbench {
       main = this._renderAgentTrust();
     } else if (this.workspace === "lifecycle_intel") {
       main = this._renderLifecycleIntelligence();
-    } else if (this.workspace === "gov_intel") {
-      main = this._renderGovernanceIntelligence();
-    } else if (this.workspace === "agent_gov") {
-      main = this._renderAgentGovernance();
-    } else if (this.workspace === "remediation_plan") {
-      main = this._renderRemediationPlanning();
     } else if (this.sessionState === "authenticated") {
       main = `<div class="ow-grid ${this.selectedId ? "ow-has-selection" : ""}">${this._renderQueue()}${this._renderDetail()}</div>`;
     } else if (this.sessionState === "unknown") {
@@ -1250,10 +1343,7 @@ export class EAIOSOperatorWorkbench {
       const flash = this.flash ? `<div class="ow-banner ow-banner-${this.flash.type}" role="alert" data-testid="ow-flash">${this.flash.html}</div>` : "";
       main = `${flash}${this._renderSignIn()}`;
     }
-    const isAuth = this.sessionState === "authenticated";
-    this.root.innerHTML = isAuth
-      ? `<div class="ow-shell" data-testid="ow-shell">${this._renderHeader()}${this._renderDiagnostics()}${this._renderGuardrails()}${this._renderWorkspaceNav()}${main}${this._renderModal()}</div>`
-      : `<div class="ow-shell" data-testid="ow-shell">${this._renderHeader()}${main}${this._renderDiagnostics()}${this._renderGuardrails()}${this._renderWorkspaceNav()}${this._renderModal()}</div>`;
+    this.root.innerHTML = `<div class="ow-shell" data-testid="ow-shell">${this._renderHeader()}${this._renderWorkspaceNav()}${this._renderDiagnostics()}${this._renderGuardrails()}${main}${this._renderModal()}</div>`;
     const exportBtn = this.root.querySelector("#ow-export-submit");
     if (exportBtn) {
       exportBtn.addEventListener("click", () => this._handleGovernanceExport());
@@ -1261,9 +1351,6 @@ export class EAIOSOperatorWorkbench {
     this._bindDesignerEvents();
     this._bindObservabilityEvents();
     this._bindPolicyGovernanceEvents();
-    this._bindGovernanceIntelligenceEvents();
-    this._bindAgentGovernanceEvents();
-    this._bindRemediationPlanningEvents();
     this._bindAgentTrustEvents();
     this._bindLifecycleIntelligenceEvents();
     this._bindPolicyEvents();
@@ -1715,584 +1802,6 @@ export class EAIOSOperatorWorkbench {
       });
       if (r.ok) this.lifecycleIntelData = await r.json();
       this.render();
-    });
-  }
-
-  _renderGovernanceJourneyBar(activeStage) {
-    const ctx = this.governanceContext || {};
-    const stages = [
-      { id: "governance_intel", label: "1. Governance Intelligence", ws: "governance_intel" },
-      { id: "decision_intel", label: "2. Decision Intelligence", ws: "governance_intel" },
-      { id: "remediation_plan", label: "3. Remediation Planning", ws: "remediation_plan" },
-      { id: "remediation_track", label: "4. Remediation Tracking", ws: "remediation_plan" },
-    ];
-    const ctxParts = [];
-    if (ctx.assessmentId) ctxParts.push(`Assessment: <code>${esc(ctx.assessmentId)}</code>`);
-    if (ctx.planId) ctxParts.push(`Plan: <code>${esc(ctx.planId)}</code>`);
-    if (ctx.trackingId) ctxParts.push(`Tracking: <code>${esc(ctx.trackingId)}</code>`);
-    return `<nav class="ow-journey-bar" aria-label="Enterprise Governance Journey" data-testid="ow-governance-journey-bar" style="display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-bottom:12px;padding:8px 12px;border:1px solid rgba(148,163,184,0.25);border-radius:8px;">
-      ${stages.map((s) => `<button type="button" class="ow-btn ow-journey-step${activeStage === s.id ? " ow-btn-primary" : ""}" data-journey-ws="${s.ws}" data-journey-stage="${s.id}" data-testid="ow-journey-step-${s.id}" aria-current="${activeStage === s.id ? "step" : "false"}">${esc(s.label)}</button>`).join("")}
-      ${ctxParts.length ? `<span class="ow-muted" data-testid="ow-journey-context" style="margin-left:auto;font-size:0.85em;">${ctxParts.join(" · ")}</span>` : ""}
-    </nav>`;
-  }
-
-  _renderGovernanceIntelligence() {
-    const d = this.govIntelData || null;
-    if (d && d.assessment_id) {
-      this.governanceContext = { ...(this.governanceContext || {}), assessmentId: d.assessment_id };
-    }
-    const dims = d && d.dimensions ? Object.entries(d.dimensions) : [];
-    const findings = d && Array.isArray(d.findings) ? d.findings : [];
-    const attention = d && Array.isArray(d.attention_items) ? d.attention_items : [];
-    const body = !d
-      ? `<p class="ow-muted" data-testid="ow-gov-intel-empty">Click "Load Posture" to aggregate tenant-scoped governance intelligence.</p>`
-      : `<div class="ow-summary" data-testid="ow-gov-intel-summary">
-           <div><strong>Assessment ID:</strong> <code>${esc(d.assessment_id)}</code></div>
-           <div><strong>Overall Posture:</strong> <span class="ow-badge" data-testid="ow-gov-intel-posture">${esc(d.overall_posture)}</span></div>
-           <div><strong>Read-Only:</strong> ${d.read_only ? "true" : "false"} | <strong>Action Executed:</strong> ${d.action_executed ? "true" : "false"}</div>
-         </div>
-         <h3>Dimensions (7)</h3>
-         <ul class="ow-list" data-testid="ow-gov-intel-dimensions">
-           ${dims.map(([k, v]) => `<li><strong>${esc(k)}</strong>: <span>${esc(v.state)}</span></li>`).join("")}
-         </ul>
-         <h3>Attention Items (${attention.length})</h3>
-         <ul class="ow-list" data-testid="ow-gov-intel-attention">
-           ${attention.length ? attention.map((a) => `<li>[${esc(a.category)}] ${esc(a.id)} — ${esc(a.status)}: ${esc(a.reason)}</li>`).join("") : "<li>None</li>"}
-         </ul>
-         <h3>Findings (${findings.length})</h3>
-         <ul class="ow-list" data-testid="ow-gov-intel-findings">
-           ${findings.length ? findings.map((f) => `<li>[${esc(f.severity)}] ${esc(f.code)}: ${esc(f.message)}</li>`).join("") : "<li>None</li>"}
-         </ul>`;
-    return `<section class="ow-panel" aria-label="Enterprise Governance Intelligence" data-testid="ow-ws-gov-intel-panel">
-      ${this._renderGovernanceJourneyBar(this.activeJourneyStage === "decision_intel" ? "decision_intel" : "governance_intel")}
-      <div class="ow-panel-header">
-        <h2>Enterprise Governance Intelligence</h2>
-        <div>
-          <button type="button" class="ow-btn ow-btn-primary" id="ow-gov-intel-load" data-testid="ow-gov-intel-load">Load Posture</button>
-          <button type="button" class="ow-btn" id="ow-gov-trends-load" data-testid="ow-gov-trends-load">Load Trends</button>
-        </div>
-      </div>
-      ${body}
-      ${this._renderGovernanceLineage()}
-      ${this._renderGovernanceTrends()}
-    </section>`;
-  }
-
-  _renderGovernanceLineage() {
-    const l = this.govLineageData || null;
-    if (!this.govIntelData) return "";
-    const btn = `<button type="button" class="ow-btn" id="ow-gov-lineage-load" data-testid="ow-gov-lineage-load">Inspect Lineage</button>`;
-    if (!l) {
-      return `<div class="ow-subsection" data-testid="ow-gov-lineage-empty"><h3>Evidence Lineage</h3>${btn}</div>`;
-    }
-    const dims = Array.isArray(l.dimensions) ? l.dimensions : [];
-    return `<div class="ow-subsection" data-testid="ow-gov-lineage-panel">
-      <h3>Evidence Lineage</h3>${btn}
-      <ul class="ow-list" data-testid="ow-gov-lineage-list">
-        ${dims.map((d) => `<li><details><summary><strong>${esc(d.dimension_id)}</strong> — ${esc(d.status)} (${esc(d.evidence_availability)})</summary><div>${esc(d.explanation)} | Source: ${esc(d.source_type)} | Hash: <code>${esc(d.reference_hash)}</code>${d.unavailable_reason ? ` | Reason: ${esc(d.unavailable_reason)}` : ""}</div></details></li>`).join("")}
-      </ul>
-    </div>`;
-  }
-
-  _renderGovernanceTrends() {
-    const t = this.govTrendsData || null;
-    if (!t) {
-      return `<div class="ow-subsection" data-testid="ow-gov-trends-empty"><h3>Governance Trends</h3><p class="ow-muted">Click "Load Trends" to compare current posture against historical baseline.</p></div>`;
-    }
-    const changes = t.dimension_changes ? Object.entries(t.dimension_changes) : [];
-    return `<div class="ow-subsection" data-testid="ow-gov-trends-summary">
-      <h3>Governance Trends</h3>
-      <div><strong>Overall Change:</strong> <span class="ow-badge" data-testid="ow-gov-trends-overall">${esc(t.overall_change)}</span> | <strong>Confidence:</strong> ${esc(t.confidence)} | <strong>History Source:</strong> ${esc(t.history_source)}</div>
-      <div><strong>Current:</strong> ${esc(t.current_posture)} | <strong>Baseline:</strong> ${esc(t.baseline_posture || "UNAVAILABLE")} | <strong>Freshness:</strong> ${esc(t.evidence_freshness)}</div>
-      <ul class="ow-list" data-testid="ow-gov-trends-dimensions">
-        ${changes.map(([k, v]) => `<li><strong>${esc(k)}</strong>: <span>${esc(v.classification)}</span> — ${esc(v.reason)}</li>`).join("")}
-      </ul>
-    </div>`;
-  }
-
-  _bindGovernanceIntelligenceEvents() {
-    const btn = this.root.querySelector("#ow-gov-intel-load");
-    if (btn) {
-      btn.addEventListener("click", async () => {
-        const r = await fetch(`${this.baseUrl}/api/v1/eaios/governance/intelligence`, {
-          credentials: "include",
-          headers: { "X-Requested-With": "TPRM-Portal" },
-        });
-        if (r.ok) this.govIntelData = await r.json();
-        this.render();
-      });
-    }
-    const tbtn = this.root.querySelector("#ow-gov-trends-load");
-    if (tbtn) {
-      tbtn.addEventListener("click", async () => {
-        const r = await fetch(`${this.baseUrl}/api/v1/eaios/governance/intelligence/trends`, {
-          credentials: "include",
-          headers: { "X-Requested-With": "TPRM-Portal" },
-        });
-        if (r.ok) this.govTrendsData = await r.json();
-        this.render();
-      });
-    }
-    const lbtn = this.root.querySelector("#ow-gov-lineage-load");
-    if (lbtn && this.govIntelData && this.govIntelData.assessment_id) {
-      lbtn.addEventListener("click", async () => {
-        const r = await fetch(`${this.baseUrl}/api/v1/eaios/governance/intelligence/${encodeURIComponent(this.govIntelData.assessment_id)}/lineage`, {
-          credentials: "include",
-          headers: { "X-Requested-With": "TPRM-Portal" },
-        });
-        if (r.ok) this.govLineageData = await r.json();
-        this.render();
-      });
-    }
-  }
-
-  _renderAgentGovernance() {
-    const d = this.agentGovData || null;
-    const dims = d && d.dimensions ? Object.entries(d.dimensions) : [];
-    const body = !d
-      ? `<p class="ow-muted" data-testid="ow-agent-gov-empty">Enter an Agent ID and click "Load Agent Governance" to inspect its unified posture.</p>`
-      : `<div class="ow-summary" data-testid="ow-agent-gov-summary">
-           <div><strong>Agent ID:</strong> <code>${esc(d.agent_id)}</code> | <strong>Read-Only:</strong> ${d.read_only ? "true" : "false"} | <strong>Action Executed:</strong> ${d.action_executed ? "true" : "false"}</div>
-         </div>
-         <ul class="ow-list" data-testid="ow-agent-gov-dimensions">
-           ${dims.map(([k, v]) => `<li><strong>${esc(k)}</strong>: <span>${esc(v.status)}</span> (${esc(v.availability)}) — ${esc(v.explanation)}</li>`).join("")}
-         </ul>`;
-    return `<section class="ow-panel" aria-label="Agent Governance Control Plane" data-testid="ow-ws-agent-gov-panel">
-      <div class="ow-panel-header">
-        <h2>Agent Governance Control Plane</h2>
-        <div>
-          <input type="text" id="ow-agent-gov-id" data-testid="ow-agent-gov-id" placeholder="Agent ID" value="${esc(this.agentGovId || "")}" />
-          <button type="button" class="ow-btn ow-btn-primary" id="ow-agent-gov-load" data-testid="ow-agent-gov-load">Load Agent Governance</button>
-        </div>
-      </div>
-      ${body}
-      ${this._renderAgentReadiness()}
-      ${this._renderAgentPortfolio()}
-      ${this._renderDecisionIntelligence()}
-    </section>`;
-  }
-
-  _renderDecisionIntelligence() {
-    const d = this.decisionIntelData || null;
-    const btn = `<button type="button" class="ow-btn" id="ow-agent-di-load" data-testid="ow-agent-di-load">Load Decision Intelligence</button>`;
-    if (!d) {
-      return `<div class="ow-subsection" data-testid="ow-agent-di-empty"><h3>Cross-Agent Decision Intelligence (Recommendation Only)</h3>${btn}</div>`;
-    }
-    const pats = Array.isArray(d.exposure_patterns) ? d.exposure_patterns : [];
-    const deps = Array.isArray(d.dependencies) ? d.dependencies : [];
-    const recs = Array.isArray(d.recommendations) ? d.recommendations : [];
-    return `<div class="ow-subsection" data-testid="ow-agent-di-summary">
-      <h3>Cross-Agent Decision Intelligence (Recommendation Only)</h3>${btn}
-      <div><strong>Patterns:</strong> ${esc(pats.length)} | <strong>Shared Dependencies:</strong> ${esc(deps.length)} | <strong>Recommendations:</strong> ${esc(recs.length)}</div>
-      <div><strong>Read-Only:</strong> ${d.read_only ? "true" : "false"} | <strong>Action Executed:</strong> ${d.action_executed ? "true" : "false"} | <strong>Recommendation Only:</strong> ${d.recommendation_only ? "true" : "false"}</div>
-      <h4>Exposure Patterns (${pats.length})</h4>
-      <ul class="ow-list" data-testid="ow-agent-di-patterns">
-        ${pats.length ? pats.map((p) => `<li><strong>${esc(p.pattern_id)}</strong> (${esc(p.severity)}, Confidence: ${esc(p.confidence)}) — ${esc(p.rationale)}</li>`).join("") : "<li>None</li>"}
-      </ul>
-      <h4>Shared Dependencies (${deps.length})</h4>
-      <ul class="ow-list" data-testid="ow-agent-di-deps">
-        ${deps.length ? deps.map((dp) => `<li><strong>${esc(dp.dependency_type)}</strong>: <code>${esc(dp.target_id)}</code> (${esc(dp.affected_agents.join(", "))})</li>`).join("") : "<li>None</li>"}
-      </ul>
-      <h4>Prioritised Recommendations (${recs.length})</h4>
-      <ul class="ow-list" data-testid="ow-agent-di-recs">
-        ${recs.length ? recs.map((r) => `<li><strong>[P${esc(r.priority)} ${esc(r.severity)}] ${esc(r.recommendation_id)}</strong>: ${esc(r.suggested_next_step)} (Approval: ${r.human_approval_required ? "Yes" : "No"})</li>`).join("") : "<li>None</li>"}
-      </ul>
-    </div>`;
-  }
-
-  _renderAgentPortfolio() {
-    const p = this.agentPortfolioData || null;
-    const btn = `<button type="button" class="ow-btn" id="ow-agent-portfolio-load" data-testid="ow-agent-portfolio-load">Load Enterprise Portfolio</button>`;
-    if (!p) {
-      return `<div class="ow-subsection" data-testid="ow-agent-portfolio-empty"><h3>Enterprise Agent Portfolio</h3>${btn}</div>`;
-    }
-    const s = p.summary || {};
-    const q = Array.isArray(p.attention_queue) ? p.attention_queue : [];
-    const rec = Array.isArray(p.recurring_findings) ? p.recurring_findings : [];
-    return `<div class="ow-subsection" data-testid="ow-agent-portfolio-summary">
-      <h3>Enterprise Agent Portfolio</h3>${btn}
-      <div><strong>Registered Agents:</strong> ${esc(s.total_registered_agents)} | <strong>Assessed:</strong> ${esc(s.assessed_agents)} | <strong>Unassessed:</strong> ${esc(s.unassessed_agents)} | <strong>Coverage:</strong> ${esc(s.assessment_coverage_pct)}%</div>
-      <div><strong>Read-Only:</strong> ${p.read_only ? "true" : "false"} | <strong>Action Executed:</strong> ${p.action_executed ? "true" : "false"} | <strong>Recommendation Only:</strong> ${p.recommendation_only ? "true" : "false"}</div>
-      <h4>Attention Queue (${q.length})</h4>
-      <ul class="ow-list" data-testid="ow-agent-portfolio-queue">
-        ${q.length ? q.map((item) => `<li><strong>${esc(item.agent_id)}</strong> (${esc(item.readiness)} / ${esc(item.highest_severity)}) — ${esc(item.main_concern)} <button type="button" class="ow-btn ow-portfolio-drill" data-agent-id="${esc(item.agent_id)}">Inspect</button></li>`).join("") : "<li>None</li>"}
-      </ul>
-      <h4>Recurring Findings (${rec.length})</h4>
-      <ul class="ow-list" data-testid="ow-agent-portfolio-recurring">
-        ${rec.length ? rec.map((r) => `<li><strong>${esc(r.category)}</strong>: ${esc(r.affected_agent_count)} agent(s) — ${esc(r.rationale)}</li>`).join("") : "<li>None</li>"}
-      </ul>
-    </div>`;
-  }
-
-  _renderAgentReadiness() {
-    if (!this.agentGovId) return "";
-    const r = this.agentReadyData || null;
-    const btn = `<button type="button" class="ow-btn" id="ow-agent-ready-load" data-testid="ow-agent-ready-load">Check Readiness</button>`;
-    if (!r) {
-      return `<div class="ow-subsection" data-testid="ow-agent-ready-empty"><h3>Governance Readiness (Recommendation Only)</h3>${btn}</div>`;
-    }
-    const findings = Array.isArray(r.findings) ? r.findings : [];
-    return `<div class="ow-subsection" data-testid="ow-agent-ready-summary">
-      <h3>Governance Readiness (Recommendation Only)</h3>${btn}
-      <div><strong>Overall Readiness:</strong> <span class="ow-badge" data-testid="ow-agent-ready-status">${esc(r.overall_readiness)}</span> | <strong>Evidence Quality:</strong> ${esc(r.evidence_quality)} | <strong>Recommendation Only:</strong> ${r.recommendation_only ? "true" : "false"}</div>
-      <ul class="ow-list" data-testid="ow-agent-ready-findings">
-        ${findings.length ? findings.map((f) => `<li><strong>[${esc(f.severity)} P${esc(f.priority)}] ${esc(f.finding_id)}</strong>: ${esc(f.explanation)} — <em>Next:</em> ${esc(f.recommended_next_step)} (Approval Required: ${f.human_approval_required ? "Yes" : "No"})</li>`).join("") : "<li>No blocking or warning findings.</li>"}
-      </ul>
-    </div>`;
-  }
-
-  _bindAgentGovernanceEvents() {
-    const btn = this.root.querySelector("#ow-agent-gov-load");
-    const inp = this.root.querySelector("#ow-agent-gov-id");
-    if (!btn || !inp) return;
-    btn.addEventListener("click", async () => {
-      const aid = (inp.value || "").trim();
-      this.agentGovId = aid;
-      if (!aid) return;
-      const r = await fetch(`${this.baseUrl}/api/v1/eaios/agents/intelligence/${encodeURIComponent(aid)}/governance`, {
-        credentials: "include",
-        headers: { "X-Requested-With": "TPRM-Portal" },
-      });
-      if (r.ok) this.agentGovData = await r.json();
-      this.render();
-    });
-    const rbtn = this.root.querySelector("#ow-agent-ready-load");
-    if (rbtn) {
-      rbtn.addEventListener("click", async () => {
-        const aid = (inp.value || this.agentGovId || "").trim();
-        if (!aid) return;
-        const res = await fetch(`${this.baseUrl}/api/v1/eaios/agents/intelligence/${encodeURIComponent(aid)}/readiness`, {
-          credentials: "include",
-          headers: { "X-Requested-With": "TPRM-Portal" },
-        });
-        if (res.ok) this.agentReadyData = await res.json();
-        this.render();
-      });
-    }
-    const pbtn = this.root.querySelector("#ow-agent-portfolio-load");
-    if (pbtn) {
-      pbtn.addEventListener("click", async () => {
-        const res = await fetch(`${this.baseUrl}/api/v1/eaios/agents/governance/portfolio`, {
-          credentials: "include",
-          headers: { "X-Requested-With": "TPRM-Portal" },
-        });
-        if (res.ok) this.agentPortfolioData = await res.json();
-        this.render();
-      });
-    }
-    this.root.querySelectorAll(".ow-portfolio-drill").forEach((el) => {
-      el.addEventListener("click", async () => {
-        const aid = el.getAttribute("data-agent-id") || "";
-        if (!aid) return;
-        this.agentGovId = aid;
-        const r = await fetch(`${this.baseUrl}/api/v1/eaios/agents/intelligence/${encodeURIComponent(aid)}/governance`, {
-          credentials: "include",
-          headers: { "X-Requested-With": "TPRM-Portal" },
-        });
-        if (r.ok) this.agentGovData = await r.json();
-        this.render();
-      });
-    });
-    const dbtn = this.root.querySelector("#ow-agent-di-load");
-    if (dbtn) {
-      dbtn.addEventListener("click", async () => {
-        const res = await fetch(`${this.baseUrl}/api/v1/eaios/governance/decision-intelligence`, {
-          credentials: "include",
-          headers: { "X-Requested-With": "TPRM-Portal" },
-        });
-        if (res.ok) this.decisionIntelData = await res.json();
-        this.render();
-      });
-    }
-  }
-
-  _renderRemediationPlanning() {
-    const d = this.remediationPlanData || null;
-    const btn = `<button type="button" class="ow-btn ow-btn-primary" id="ow-remediation-load" data-testid="ow-remediation-load">Load Remediation Plans</button>`;
-    const body = !d
-      ? `<p class="ow-muted" data-testid="ow-remediation-empty">Click "Load Remediation Plans" to view prioritised, recommendation-only remediation plans.</p>`
-      : `<div class="ow-summary" data-testid="ow-remediation-summary">
-           <div><strong>Total Plans:</strong> ${esc(d.total_plans)} | <strong>Read-Only:</strong> ${d.read_only ? "true" : "false"} | <strong>Action Executed:</strong> ${d.action_executed ? "true" : "false"} | <strong>Recommendation Only:</strong> ${d.recommendation_only ? "true" : "false"}</div>
-         </div>
-         <ul class="ow-list" data-testid="ow-remediation-list">
-           ${(d.plans || []).length ? d.plans.map((p) => `<li><strong>[P${esc(p.priority)} ${esc(p.severity)}] ${esc(p.plan_id)}</strong> (${esc(p.status)}) — ${esc(p.remediation_objective)} <button type="button" class="ow-btn ow-remediation-inspect" data-plan-id="${esc(p.plan_id)}">Inspect Plan</button></li>`).join("") : "<li>No remediation plans required.</li>"}
-         </ul>
-         ${this._renderRemediationPlanDetail()}
-         ${this._renderRemediationTracking()}`;
-    return `<section class="ow-panel" aria-label="Enterprise Governance Remediation Planning" data-testid="ow-ws-remediation-plan-panel">
-      ${this._renderGovernanceJourneyBar(this.activeJourneyStage === "remediation_track" ? "remediation_track" : "remediation_plan")}
-      <div class="ow-panel-header">
-        <h2>Enterprise Governance Remediation Planning</h2>
-        ${btn}
-      </div>
-      ${body}
-    </section>`;
-  }
-
-  _renderRemediationPlanDetail() {
-    const p = this.remediationPlanDetail || null;
-    if (!p) return "";
-    return `<div class="ow-subsection" data-testid="ow-remediation-detail">
-      <h4>Plan Detail: <code>${esc(p.plan_id)}</code></h4>
-      <div><strong>Status:</strong> ${esc(p.status)} | <strong>Source Pattern:</strong> <code>${esc(p.source_pattern_id)}</code> | <strong>Confidence:</strong> ${esc(p.confidence)} | <strong>Evidence:</strong> ${esc(p.evidence_availability)}</div>
-      <div><strong>Rationale:</strong> ${esc(p.priority_rationale)}</div>
-      <div><strong>Prerequisites:</strong> ${(p.prerequisites || []).length ? esc(p.prerequisites.join("; ")) : "None"}</div>
-      ${p.missing_evidence_notes ? `<div><strong>Missing Evidence:</strong> ${esc(p.missing_evidence_notes)}</div>` : ""}
-      <div><strong>Expected Outcome:</strong> ${esc(p.expected_outcome)}</div>
-      <div><strong>Verification Criteria:</strong> ${esc(p.verification_evidence_required)}</div>
-    </div>`;
-  }
-
-  _renderRemediationTracking() {
-    const items = Array.isArray(this.remediationTrackingItems) ? this.remediationTrackingItems : null;
-    const selectedPlanId = (this.remediationPlanDetail && this.remediationPlanDetail.plan_id) || (this.governanceContext && this.governanceContext.planId) || null;
-    const filterMode = this.remediationTrackingFilter || "ALL";
-    const planScoped = items && selectedPlanId ? items.filter((t) => t.plan_id === selectedPlanId) : items;
-    const enriched = planScoped ? planScoped.map((t) => ({ ...t, _due: computeRemediationOverdue(t) })) : null;
-    const filtered = enriched
-      ? enriched.filter((t) => {
-          if (filterMode === "OVERDUE") return t._due.overdue;
-          if (filterMode === "DUE_SOON") return t._due.deadline_status === "DUE_SOON" || t._due.deadline_status === "DUE_TODAY";
-          if (filterMode === "COMPLETED") return t._due.deadline_status === "COMPLETED";
-          return true;
-        })
-      : null;
-
-    const btn = `<button type="button" class="ow-btn" id="ow-remediation-track-load" data-testid="ow-remediation-track-load" ${this.remediationTrackingBusy ? "disabled" : ""}>Load Tracking</button>`;
-    const fb = this.remediationTrackingFeedback
-      ? `<div class="ow-banner ${this.remediationTrackingFeedback.ok ? "ow-banner-ok" : "ow-banner-err"}" data-testid="ow-track-feedback">${esc(this.remediationTrackingFeedback.message)}</div>`
-      : "";
-    const createForm = `<div class="ow-card" data-testid="ow-track-create-form" style="margin:8px 0;padding:8px;">
-      <strong>Initiate Tracking</strong>
-      <div style="display:flex;flex-wrap:wrap;gap:6px;margin-top:6px;">
-        <input type="text" id="ow-track-create-plan" placeholder="Plan ID" value="${esc(selectedPlanId || "")}" aria-label="Plan ID" />
-        <input type="date" id="ow-track-create-target" aria-label="Target Date" />
-        <input type="text" id="ow-track-create-notes" placeholder="Progress notes" aria-label="Progress notes" />
-        <button type="button" class="ow-btn ow-btn-primary" id="ow-track-create-submit" data-testid="ow-track-create-submit" ${this.remediationTrackingBusy ? "disabled" : ""}>Create Tracking</button>
-      </div>
-    </div>`;
-
-    if (!items) {
-      return `<div class="ow-subsection" data-testid="ow-remediation-track-empty"><h3>Remediation Progress Tracking</h3>${btn}${fb}${createForm}</div>`;
-    }
-
-    const filterBar = `<div style="display:flex;flex-wrap:wrap;gap:6px;margin:8px 0;" data-testid="ow-track-filters">
-      ${["ALL", "OVERDUE", "DUE_SOON", "COMPLETED"].map((f) => `<button type="button" class="ow-btn ow-track-filter${filterMode === f ? " ow-btn-primary" : ""}" data-track-filter="${f}" data-testid="ow-track-filter-${f}">${f}</button>`).join("")}
-    </div>`;
-
-    const d = this.remediationTrackingDetail;
-    const dDue = d ? computeRemediationOverdue(d) : null;
-    const nextStates = d ? (TRACKING_TRANSITIONS[d.status] || []) : [];
-    const hist = Array.isArray(this.remediationTrackingHistory) ? this.remediationTrackingHistory : [];
-    const detailHtml = d
-      ? `<div class="ow-card" data-testid="ow-track-detail" style="margin-top:10px;padding:10px;">
-          <h4>Tracking Detail: <code>${esc(d.tracking_id)}</code></h4>
-          <div><strong>Plan:</strong> <code>${esc(d.plan_id)}</code> | <strong>Owner:</strong> ${esc(d.owner_id)} | <strong>Status:</strong> <span class="ow-badge">${esc(d.status)}</span></div>
-          <div><strong>Deadline:</strong> <span class="ow-badge" data-testid="ow-track-deadline-status">${esc(dDue.deadline_status)}</span>${dDue.overdue ? ` (${dDue.days_overdue}d overdue)` : dDue.days_remaining !== null ? ` (${dDue.days_remaining}d remaining)` : ""}${dDue.ageing_days !== null ? ` | <strong>Ageing:</strong> ${dDue.ageing_days}d` : ""}</div>
-          <div style="display:flex;flex-wrap:wrap;gap:6px;margin-top:8px;">
-            <input type="date" id="ow-track-edit-target" value="${esc(d.target_date || "")}" aria-label="Edit Target Date" />
-            <input type="text" id="ow-track-edit-notes" value="${esc(d.progress_notes || "")}" placeholder="Progress notes" aria-label="Edit Progress Notes" />
-            <button type="button" class="ow-btn" id="ow-track-edit-submit" data-testid="ow-track-edit-submit" ${this.remediationTrackingBusy ? "disabled" : ""}>Save Update</button>
-          </div>
-          ${nextStates.length ? `<div style="margin-top:8px;" data-testid="ow-track-transitions">
-            <input type="text" id="ow-track-transition-note" placeholder="Transition note / rationale" aria-label="Transition note" />
-            <input type="text" id="ow-track-transition-evidence" placeholder="Evidence ref (required for VERIFIED)" aria-label="Evidence ref" />
-            ${nextStates.map((st) => `<button type="button" class="ow-btn ow-track-transition" data-to-status="${st}" data-testid="ow-track-to-${st}" ${this.remediationTrackingBusy ? "disabled" : ""}>Transition → ${st}</button>`).join(" ")}
-          </div>` : `<div class="ow-muted" style="margin-top:6px;">Terminal state (${esc(d.status)})</div>`}
-          <h5 style="margin-top:10px;">Audit History (${hist.length})</h5>
-          <ul class="ow-list" data-testid="ow-track-history">
-            ${hist.length ? hist.map((h) => `<li><code>${esc(h.created_at)}</code> — ${esc(h.from_status || "NONE")} → <strong>${esc(h.to_status)}</strong> by ${esc(h.actor_id)}: ${esc(h.note)}</li>`).join("") : "<li>No history events.</li>"}
-          </ul>
-        </div>`
-      : "";
-
-    return `<div class="ow-subsection" data-testid="ow-remediation-track-panel">
-      <h3>Remediation Progress Tracking (${filtered.length}${selectedPlanId ? ` for ${esc(selectedPlanId)}` : ""})</h3>${btn}${fb}${createForm}${filterBar}
-      <ul class="ow-list" data-testid="ow-remediation-track-list">
-        ${filtered.length ? filtered.map((t) => `<li><strong>${esc(t.tracking_id)}</strong> — Plan: <code>${esc(t.plan_id)}</code> | Status: <span class="ow-badge">${esc(t.status)}</span> | <span class="ow-badge">${esc(t._due.deadline_status)}</span> | Owner: ${esc(t.owner_id)} <button type="button" class="ow-btn ow-track-inspect" data-tracking-id="${esc(t.tracking_id)}">Inspect</button></li>`).join("") : "<li>No tracking records match.</li>"}
-      </ul>
-      ${detailHtml}
-    </div>`;
-  }
-
-  _bindRemediationPlanningEvents() {
-    const btn = this.root.querySelector("#ow-remediation-load");
-    if (btn) {
-      btn.addEventListener("click", async () => {
-        const res = await fetch(`${this.baseUrl}/api/v1/eaios/governance/remediation-plans`, {
-          credentials: "include",
-          headers: { "X-Requested-With": "TPRM-Portal" },
-        });
-        if (res.ok) this.remediationPlanData = await res.json();
-        this.render();
-      });
-    }
-    this.root.querySelectorAll(".ow-remediation-inspect").forEach((el) => {
-      el.addEventListener("click", async () => {
-        const pid = el.getAttribute("data-plan-id") || "";
-        if (!pid) return;
-        const res = await fetch(`${this.baseUrl}/api/v1/eaios/governance/remediation-plans/${encodeURIComponent(pid)}`, {
-          credentials: "include",
-          headers: { "X-Requested-With": "TPRM-Portal" },
-        });
-        if (res.ok) {
-          this.remediationPlanDetail = await res.json();
-          this.governanceContext = { ...(this.governanceContext || {}), planId: pid, trackingId: null };
-        }
-        this.render();
-      });
-    });
-    const tbtn = this.root.querySelector("#ow-remediation-track-load");
-    if (tbtn) {
-      tbtn.addEventListener("click", async () => {
-        if (this.remediationTrackingBusy) return;
-        this.remediationTrackingBusy = true;
-        try {
-          const res = await fetch(`${this.baseUrl}/api/v1/eaios/governance/remediation-tracking`, {
-            credentials: "include",
-            headers: { "X-Requested-With": "TPRM-Portal" },
-          });
-          if (res.ok) {
-            const data = await res.json();
-            this.remediationTrackingItems = data.items || [];
-            const activePlanId = (this.remediationPlanDetail && this.remediationPlanDetail.plan_id) || (this.governanceContext && this.governanceContext.planId) || null;
-            const match = activePlanId ? this.remediationTrackingItems.find((t) => t.plan_id === activePlanId) : null;
-            this.governanceContext = { ...(this.governanceContext || {}), trackingId: match ? match.tracking_id : null };
-            this.remediationTrackingFeedback = null;
-          } else {
-            this.remediationTrackingFeedback = { ok: false, message: `Failed to load tracking (${res.status})` };
-          }
-        } finally {
-          this.remediationTrackingBusy = false;
-          this.render();
-        }
-      });
-    }
-    this.root.querySelectorAll(".ow-track-filter").forEach((el) => {
-      el.addEventListener("click", () => {
-        this.remediationTrackingFilter = el.getAttribute("data-track-filter") || "ALL";
-        this.render();
-      });
-    });
-    const cbtn = this.root.querySelector("#ow-track-create-submit");
-    if (cbtn) {
-      cbtn.addEventListener("click", async () => {
-        if (this.remediationTrackingBusy) return;
-        const planId = (this.root.querySelector("#ow-track-create-plan")?.value || "").trim();
-        const targetDate = (this.root.querySelector("#ow-track-create-target")?.value || "").trim() || null;
-        const progressNotes = (this.root.querySelector("#ow-track-create-notes")?.value || "").trim();
-        if (!planId) {
-          this.remediationTrackingFeedback = { ok: false, message: "Plan ID is required." };
-          this.render();
-          return;
-        }
-        this.remediationTrackingBusy = true;
-        try {
-          const res = await fetch(`${this.baseUrl}/api/v1/eaios/governance/remediation-tracking`, {
-            method: "POST",
-            credentials: "include",
-            headers: { "Content-Type": "application/json", "X-Requested-With": "TPRM-Portal" },
-            body: JSON.stringify({ plan_id: planId, target_date: targetDate, progress_notes: progressNotes }),
-          });
-          const data = await res.json().catch(() => ({}));
-          if (res.ok) {
-            this.remediationTrackingDetail = data;
-            this.governanceContext = { ...(this.governanceContext || {}), planId: data.plan_id, trackingId: data.tracking_id };
-            this.remediationTrackingFeedback = { ok: true, message: `Tracking ${data.tracking_id} created.` };
-          } else {
-            this.remediationTrackingFeedback = { ok: false, message: data.detail || `Create failed (${res.status})` };
-          }
-        } finally {
-          this.remediationTrackingBusy = false;
-          this.render();
-        }
-      });
-    }
-    this.root.querySelectorAll(".ow-track-inspect").forEach((el) => {
-      el.addEventListener("click", async () => {
-        if (this.remediationTrackingBusy) return;
-        const tid = el.getAttribute("data-tracking-id") || "";
-        if (!tid) return;
-        this.remediationTrackingBusy = true;
-        try {
-          const [rRec, rHist] = await Promise.all([
-            fetch(`${this.baseUrl}/api/v1/eaios/governance/remediation-tracking/${encodeURIComponent(tid)}`, { credentials: "include", headers: { "X-Requested-With": "TPRM-Portal" } }),
-            fetch(`${this.baseUrl}/api/v1/eaios/governance/remediation-tracking/${encodeURIComponent(tid)}/history`, { credentials: "include", headers: { "X-Requested-With": "TPRM-Portal" } }),
-          ]);
-          if (rRec.ok) {
-            this.remediationTrackingDetail = await rRec.json();
-            this.governanceContext = { ...(this.governanceContext || {}), trackingId: this.remediationTrackingDetail.tracking_id };
-          }
-          if (rHist.ok) {
-            const hData = await rHist.json();
-            this.remediationTrackingHistory = hData.history || [];
-          }
-        } finally {
-          this.remediationTrackingBusy = false;
-          this.render();
-        }
-      });
-    });
-    const ebtn = this.root.querySelector("#ow-track-edit-submit");
-    if (ebtn) {
-      ebtn.addEventListener("click", async () => {
-        if (this.remediationTrackingBusy || !this.remediationTrackingDetail) return;
-        const tid = this.remediationTrackingDetail.tracking_id;
-        const targetDate = (this.root.querySelector("#ow-track-edit-target")?.value || "").trim() || null;
-        const progressNotes = (this.root.querySelector("#ow-track-edit-notes")?.value || "").trim();
-        this.remediationTrackingBusy = true;
-        try {
-          const res = await fetch(`${this.baseUrl}/api/v1/eaios/governance/remediation-tracking/${encodeURIComponent(tid)}`, {
-            method: "PATCH",
-            credentials: "include",
-            headers: { "Content-Type": "application/json", "X-Requested-With": "TPRM-Portal" },
-            body: JSON.stringify({ target_date: targetDate, progress_notes: progressNotes }),
-          });
-          const data = await res.json().catch(() => ({}));
-          if (res.ok) {
-            this.remediationTrackingDetail = data;
-            this.remediationTrackingFeedback = { ok: true, message: "Tracking updated." };
-          } else {
-            this.remediationTrackingFeedback = { ok: false, message: data.detail || `Update failed (${res.status})` };
-          }
-        } finally {
-          this.remediationTrackingBusy = false;
-          this.render();
-        }
-      });
-    }
-    this.root.querySelectorAll(".ow-track-transition").forEach((el) => {
-      el.addEventListener("click", async () => {
-        if (this.remediationTrackingBusy || !this.remediationTrackingDetail) return;
-        const tid = this.remediationTrackingDetail.tracking_id;
-        const toStatus = el.getAttribute("data-to-status") || "";
-        const note = (this.root.querySelector("#ow-track-transition-note")?.value || "").trim();
-        const ev = (this.root.querySelector("#ow-track-transition-evidence")?.value || "").trim();
-        this.remediationTrackingBusy = true;
-        try {
-          const res = await fetch(`${this.baseUrl}/api/v1/eaios/governance/remediation-tracking/${encodeURIComponent(tid)}/transition`, {
-            method: "POST",
-            credentials: "include",
-            headers: { "Content-Type": "application/json", "X-Requested-With": "TPRM-Portal" },
-            body: JSON.stringify({
-              to_status: toStatus,
-              note,
-              evidence_refs: ev ? [ev] : [],
-              verification_rationale: toStatus === "VERIFIED" ? note : undefined,
-            }),
-          });
-          const data = await res.json().catch(() => ({}));
-          if (res.ok) {
-            this.remediationTrackingDetail = data;
-            this.remediationTrackingFeedback = { ok: true, message: `Transitioned to ${data.status}.` };
-          } else {
-            this.remediationTrackingFeedback = { ok: false, message: data.detail || `Transition rejected (${res.status})` };
-          }
-        } finally {
-          this.remediationTrackingBusy = false;
-          this.render();
-        }
-      });
     });
   }
 }
